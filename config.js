@@ -4,6 +4,6 @@
 // (Project Settings → API): "Project URL" e la chiave "anon public" (o "publishable").
 // Questa chiave è pensata per essere pubblica: la sicurezza la fanno le regole del database.
 window.ZOO_CONFIG = {
-  url: '',   // esempio: 'https://abcdefghijk.supabase.co'
-  key: ''    // esempio: 'eyJhbGciOi...'  oppure  'sb_publishable_...'
+  url: 'https://xbxjpwtoixwdedlwbivh.supabase.co',   // esempio: 'https://abcdefghijk.supabase.co'
+  key: 'sb_publishable_FQn8ugEA-IkL_R3QOkDr4Q_iw6E85_5'    // esempio: 'eyJhbGciOi...'  oppure  'sb_publishable_...'
 };
