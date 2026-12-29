@@ -30,11 +30,12 @@ function cloudInit(){
 }
 async function onSess(s){
  const u=s&&s.user?s.user:null;
- if(!u){if(USER){USER=null;CL.st='';render()}return}
+ if(!u){if(USER){liveOff();USER=null;CL.st='';render()}return}
  if(USER&&USER.id===u.id)return;
  const m=u.user_metadata||{};
  USER={id:u.id,email:String(u.email||'').toLowerCase(),name:m.full_name||m.name||u.email||'',pic:m.avatar_url||m.picture||''};
  await run(async()=>{ok(await sb.rpc('accept_invites'));await pullUD();await pullAll();await pushAll()});
+ if(USER)liveOn(s.access_token);
  if(/[?&]code=/.test(location.search))history.replaceState({},'',location.pathname);
  render();
 }
@@ -56,33 +57,68 @@ async function pullAll(){
   const cid=m.classes.id,e=DB.list.find(x=>x.cid===cid);
   if(!e){DB.list.push(newEntry(await fetchClass(cid),m.role));ch=true;continue}
   if(e.role!==m.role){e.role=m.role;ch=true}
-  if(m.classes.rev>e.rev){const c=await fetchClass(cid);if(isDirty(e))await cConflict(e,c);else applyRemote(e,c);ch=true}
+  if(m.classes.rev>e.rev){const c=await fetchClass(cid);if(isDirty(e))reconcile(e,c);else applyRemote(e,c);ch=true}
  }
  const ids=ms.map(m=>m.classes.id),lost=DB.list.filter(e=>e.cid&&!ids.includes(e.cid));
  lost.forEach(e=>{e.cid=null;e.role='owner';e.sig=''});
  if(lost.length){S.toast='Una classe non è più online o non è più condivisa con te: qui ne resta una copia.';ch=true}
  savePlain();return ch;
 }
-function cConflict(e,r){
- return new Promise(res=>{dlg('Un altro docente ha modificato la classe “'+e.name+'” mentre la modificavi. Quale versione vuoi tenere?',[
-  ['Usa quella online',()=>{applyRemote(e,r);res()}],
-  ['Tieni la mia',()=>{e.rev=r.rev;e.sig='';res()}]])});
+// Unione a tre vie: base = ultima versione comune, mia, loro. Le stelle si sommano, gli elenchi si uniscono per id;
+// se due docenti cambiano lo stesso identico campo vale l'ultimo che salva.
+const stab=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(y=>[y,x[y]])):x);
+const same=(a,b)=>stab(a)===stab(b),isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),hasIds=a=>Array.isArray(a)&&a.every(x=>isO(x)&&x.id!==undefined);
+function merge3(b,m,t,k){
+ if(same(m,b)||same(m,t))return t;
+ if(same(t,b))return m;
+ if(k==='log'&&Array.isArray(m)&&Array.isArray(t))return [...new Map(t.concat(m).map(x=>[x.t+x.x,x])).values()].sort((x,y)=>y.t-x.t).slice(0,300);
+ if(hasIds(m)&&hasIds(t)){
+  const B=new Map((hasIds(b)?b:[]).map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Set(t.map(x=>x.id)),keep=x=>!B.has(x.id)||!same(x,B.get(x.id));
+  return t.filter(x=>M.has(x.id)||keep(x)).map(x=>M.has(x.id)?merge3(B.get(x.id),M.get(x.id),x):x).concat(m.filter(x=>!T.has(x.id)&&keep(x)));
+ }
+ if(['owned','dx','accs','deco'].includes(k)&&Array.isArray(m)&&Array.isArray(t)){const o=Array.isArray(b)?b:[];return t.filter(x=>m.includes(x)||!o.includes(x)).concat(m.filter(x=>!t.includes(x)&&!o.includes(x)))}
+ if(isO(m)&&isO(t)){const o=isO(b)?b:{},r={};new Set(Object.keys(t).concat(Object.keys(m))).forEach(y=>{const v=merge3(o[y],m[y],t[y],y);if(v!==undefined)r[y]=v});return r}
+ if((k==='stars'||k==='lv')&&[b,m,t].every(Number.isFinite))return Math.max(k==='lv'?1:0,t+m-b);
+ return m;
+}
+function reconcile(e,c){
+ const [bn,b]=e.sig?JSON.parse(e.sig):[c.name,{}],mn=e.name,mine=JSON.parse(JSON.stringify(cData(e.state)));
+ applyRemote(e,c);
+ const r=merge3(b,mine,cData(e.state));e.name=merge3(bn,mn,c.name);
+ CKEYS.forEach(k=>{if(r[k]!==undefined)e.state[k]=r[k]});
 }
 async function pushOne(e){
  while(USER&&isDirty(e)){
   const sig=cSig(e),rev=ok(await sb.rpc('save_class',{cid:e.cid,expected:e.rev,new_name:e.name,new_data:cData(e.state)}));
-  if(rev===-1){await cConflict(e,await fetchClass(e.cid));render()}
+  if(rev===-1){reconcile(e,await fetchClass(e.cid));softRender()}
   else{e.rev=rev;e.sig=sig;savePlain()}
  }
 }
 async function pushAll(){for(const e of DB.list.slice())await pushOne(e);await pushUD()}
 function cloudSched(){
  if(!USER)return;clearTimeout(_cs);
- _cs=setTimeout(()=>{if(DB.list.some(isDirty)||JSON.stringify(udata())!==_cu)run(pushAll)},1500);
+ _cs=setTimeout(()=>{if(DB.list.some(isDirty)||JSON.stringify(udata())!==_cu)run(pushAll)},300);
 }
-function cloudPoll(){
- if(!USER||CL.busy||document.hidden)return;
- let ch=false;run(async()=>{ch=await pullAll();await pushAll()}).then(()=>{if(ch){S.toast=S.toast||'🔄 Aggiornato con le ultime modifiche online';render()}});
+// Ridisegna dopo una modifica altrui, ma aspetta un attimo se hai un menu aperto.
+let _sr=null;
+function softRender(n=0){clearTimeout(_sr);const a=document.activeElement;if(n<5&&((a&&a.matches('#app select'))||document.querySelector('.more[open]')))_sr=setTimeout(()=>softRender(n+1),800);else render()}
+let _wait=false;
+function cloudSync(){
+ if(!USER||_wait)return;_wait=true;let ch=false;
+ run(async()=>{_wait=false;ok(await sb.rpc('accept_invites'));ch=await pullAll();if(CL.shr){const o=JSON.stringify(CL.shr);await loadShare(CL.shr.id);ch=ch||o!==JSON.stringify(CL.shr)}await pushAll()}).then(()=>{if(ch)softRender()});
+}
+// Rete di sicurezza se il tempo reale è bloccato (per esempio dalla rete della scuola).
+function cloudPoll(){if(!CL.busy&&!document.hidden)cloudSync()}
+// Tempo reale: il database avvisa appena cambia una classe, un ruolo o un invito.
+let RT=null;
+function liveOff(){if(RT){sb.removeChannel(RT);RT=null}CL.live=false}
+function liveOn(token){
+ liveOff();sb.realtime.setAuth(token);
+ const ev=table=>[ 'postgres_changes',{event:'*',schema:'public',table},p=>{
+  if(p.eventType==='DELETE')return;
+  const e=table==='class_revs'&&DB.list.find(x=>x.cid===p.new.class_id);
+  if(!e||p.new.rev>e.rev)cloudSync()}];
+ RT=sb.channel('zoo').on(...ev('class_revs')).on(...ev('class_members')).on(...ev('class_invites')).subscribe(st=>{CL.live=st==='SUBSCRIBED';if(CL.live)cloudSync()});
 }
 const udata=()=>({kitMode:DB.kitMode,gkits:DB.gkits,snd:DB.snd});
 async function pullUD(){
@@ -102,8 +138,8 @@ async function loadShare(cid){
 }
 function cloudCard(){
  if(!cloudOn())return `<section class='card'><b>☁ Account e condivisione tra docenti</b><p class='mu'>Il servizio online non è raggiungibile in questo momento: puoi continuare a lavorare, tutto resta salvato su questo computer. Riprova ricaricando la pagina.</p></section>`;
- if(!USER)return `<section class='card ctr'><b>☁ Account e condivisione tra docenti</b><p>Accedi con Google per salvare le classi online, usarle da più dispositivi e condividerle con altri docenti.</p><button class='b p' data-a='cgin'>Accedi con Google</button><p class='mu'>Senza accesso puoi continuare a usare il sito: i dati restano su questo computer.</p></section>`;
- return `<section class='card'><div class='top'><div class='who'>${USER.pic?`<img src='${eh(USER.pic)}' alt=''>`:'☁'}<div><b>${eh(USER.name)}</b><div class='mu'>${eh(USER.email)} · ${CL.st==='err'?'⚠️ '+eh(CL.err||'errore di sincronizzazione'):CL.busy?'sincronizzo…':'✓ sincronizzato'}</div></div></div><div class='row'><button class='b' data-a='csync'>🔄 Sincronizza ora</button><button class='b' data-a='cgout'>Esci</button></div></div><details style='margin-top:10px'><summary class='mu'>Elimina il mio account</summary><p class='mu'>Cancella per sempre il tuo account, le classi online create da te e i tuoi inviti. Gli altri docenti perderanno l’accesso a quelle classi. Su questo computer resta una copia.</p><button class='b' data-a='cacc'>🗑 Elimina account e dati online</button></details></section>`;
+ if(!USER)return `<section class='card ctr'><b>☁ Account e condivisione tra docenti</b><p>Accedi con Google per salvare le classi online, usarle da più dispositivi e condividerle con altri docenti.</p><button class='b p' data-a='cgin'>Accedi con Google</button><p class='mu'>Accedendo dichiari di essere un docente (o maggiorenne) e accetti i <a href='termini.html'>Termini d’uso</a>. Riceviamo da Google solo nome, email e foto profilo: leggi l’<a href='privacy.html'>Informativa privacy</a>.<br>Senza accesso puoi continuare a usare il sito: i dati restano su questo computer.</p></section>`;
+ return `<section class='card'><div class='top'><div class='who'>${USER.pic?`<img src='${eh(USER.pic)}' alt='' referrerpolicy='no-referrer'>`:'☁'}<div><b>${eh(USER.name)}</b><div class='mu'>${eh(USER.email)} · ${CL.st==='err'?'⚠️ '+eh(CL.err||'errore di sincronizzazione'):CL.busy?'sincronizzo…':CL.live?'✓ sincronizzato in tempo reale':'✓ sincronizzato'}</div></div></div><div class='row'><button class='b' data-a='csync'>🔄 Sincronizza ora</button><button class='b' data-a='cgout'>Esci</button></div></div><details style='margin-top:10px'><summary class='mu'>Elimina il mio account</summary><p class='mu'>Cancella per sempre il tuo account, le classi online create da te e i tuoi inviti. Gli altri docenti perderanno l’accesso a quelle classi. Su questo computer resta una copia.</p><button class='b' data-a='cacc'>🗑 Elimina account e dati online</button></details></section>`;
 }
 function cloudRow(c){
  if(!cloudOn()||!USER)return '';
@@ -125,7 +161,7 @@ function dropLocal(test){
  if(!DB.list.some(c=>c.id===DB.cur))useClass(DB.list[0].id);
 }
 // Solo su questo dispositivo; si esce anche senza rete.
-async function cloudOut(){USER=null;_cu=null;CL.st='';CL.shr=null;clearTimeout(_cs);if(sb)await sb.auth.signOut({scope:'local'})}
+async function cloudOut(){if(sb)liveOff();USER=null;_cu=null;CL.st='';CL.shr=null;clearTimeout(_cs);if(sb)await sb.auth.signOut({scope:'local'})}
 function cloudAct(a,d){
  const ent=()=>DB.list.find(x=>x.id===d.id);
  if(a==='cgin'){if(!sb){note('Gli account non sono configurati');return false}sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}}).then(r=>{if(r.error)note(errTxt(r.error))});return false}

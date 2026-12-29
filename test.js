@@ -14,7 +14,8 @@ export default async()=>{
  const rpc=async(n,a)=>wrap(()=>{
   if(n==='create_class'){const id='srv'+(++srv.n);srv.cls[id]={id,name:a.new_name,data:a.new_data,rev:1};srv.mem.push({c:id,role:'owner'});return srv.cls[id]}
   if(n==='save_class'){const c=srv.cls[a.cid];if(c.rev!==a.expected)return -1;c.name=a.new_name;c.data=J(a.new_data);return ++c.rev}});
- window.__sb={from,rpc,auth:{signOut:async()=>({})}};
+ const ch={on(...a){if(a[1].table==='class_revs')srv.fire=a[2];return ch},subscribe(){return ch}};
+ window.__sb={from,rpc,channel:()=>ch,removeChannel(){},realtime:{setAuth(){}},auth:{signOut:async()=>({})}};
  const click=(a,x='')=>document.querySelector(`[data-a='${a}']${x}`).click(),dl=()=>document.querySelector('dialog.mdl');
  const press=s=>[...dl().querySelectorAll('button')].find(b=>b.textContent===s).click();
  try{
@@ -40,10 +41,21 @@ export default async()=>{
   srv.cls.srv1.data.kids[0].stars=9;srv.cls.srv1.rev++;await g('run(async()=>{await pullAll()})');
   t('arrivano le modifiche degli altri',g('DB.list[0].state.kids[0].stars')===9);
   srv.cls.srv1.data.kids[0].stars=20;srv.cls.srv1.rev++;g('DB.list[0].state.kids[0].stars=11;0');
-  const p=g('run(async()=>{await pullAll();await pushAll()})');await wait(80);
-  t('il conflitto chiede cosa tenere',!!dl());press('Tieni la mia');await p;
-  t('tenuta la mia versione, anche online',srv.cls.srv1.data.kids[0].stars===11&&!dl());
-  srv.mem[0].role='viewer';await g('run(async()=>{await pullAll()})');g("S.view='classe';render()");
+  srv.cls.srv1.data.kids[1].nick='Bea2';srv.cls.srv1.data.dx=['🌈'];g("DB.list[0].state.dx=['🌻'];0");
+ await g('run(async()=>{await pullAll();await pushAll()})');
+ t('modifiche contemporanee unite, senza finestre',srv.cls.srv1.data.kids[0].stars===22&&srv.cls.srv1.data.kids[1].nick==='Bea2'&&srv.cls.srv1.data.dx.length===2&&!dl());
+ srv.cls.srv1.data.kids[0].stars=30;srv.cls.srv1.rev++;g("S.view='classe';S.drafts={};render()");
+ const nk=document.querySelector('#nick');nk.focus();nk.value='Car';nk.dispatchEvent(new Event('input',{bubbles:true}));nk.setSelectionRange(1,1);
+ srv.fire({eventType:'UPDATE',new:{class_id:'srv1',rev:srv.cls.srv1.rev}});await wait(120);
+ t('tempo reale: la pagina cambia da sola',document.querySelector('.kid').textContent.includes('30'));
+ const n2=document.querySelector('#nick');t('tempo reale: chi sta scrivendo non perde nulla',document.activeElement===n2&&n2.value==='Car'&&n2.selectionStart===1);
+ n2.value='';g('S.drafts={};0');g("DB.list[0].state.kids[0].stars=11;0");await g('run(pushAll)');
+ const M=(b,m,x,k)=>window.__m=g('merge3')(b,m,x,k);
+ t('unione: eliminato da me, intatto per loro',M([{id:1},{id:2}],[{id:1}],[{id:1},{id:2}]).length===1);
+ t('unione: eliminato da me ma modificato da loro resta',M([{id:1},{id:2}],[{id:1,a:1}],[{id:1},{id:2,n:3}]).length===2);
+ t('unione: aggiunte di entrambi',M([],[{id:1}],[{id:2}]).length===2);
+ t('unione: accessori di entrambi',M(['a'],['a','b'],['c'],'owned').join()==='c,b');
+ srv.mem[0].role='viewer';await g('run(async()=>{await pullAll()})');g("S.view='classe';render()");
   t('sola lettura: comandi nascosti, pagina Classi visibile',getComputedStyle(document.querySelector('.stp')).display==='none'&&getComputedStyle(document.querySelector(".tab[data-v='classi']")).display!=='none');
   document.querySelector(".kid [data-a='st'][data-n='1']").click();t('sola lettura: le modifiche sono bloccate',g('S.kids[0].stars')===11);if(dl())press('OK');
   srv.mem[0].role='owner';await g('run(async()=>{await pullAll()})');
@@ -53,7 +65,8 @@ export default async()=>{
   t('eliminare una classe la toglie anche online',!srv.cls.srv2&&g('DB.list.length')===1);
   click('cgout');press('Esci e toglile');await wait(80);
   t('uscita: salvata online e tolta dal computer',srv.cls.srv1.data.kids[0].stars===12&&g("!USER&&DB.list.length===1&&!DB.list[0].cid"));
-  for(const v of ['classe','isola','quiz','kit','scambi','classi','guida','legal']){g(`S.view='${v}';render()`);t('pagina '+v,document.querySelector('#app').textContent.length>40)}
+  const bad=[];for(const v of ['classe','isola','quiz','kit','scambi','classi','guida','legal']){g(`S.view='${v}';render()`);t('pagina '+v,document.querySelector('#app').textContent.length>40);document.querySelectorAll('#app button,#app input,#app select,#app textarea,#app img').forEach(e=>{const l=e.tagName==='IMG'?e.hasAttribute('alt'):e.getAttribute('aria-label')||(e.labels&&e.labels.length)||/[a-zà-ú0-9]{2}|\d/i.test(e.textContent)&&e.tagName==='BUTTON';if(!l)bad.push(v+':'+(e.id||e.dataset.a||e.tagName))})}
+ t('ogni comando ha un nome leggibile '+[...new Set(bad)],!bad.length)
  }catch(e){out.push('ERRORE '+e.stack)}
  finally{saved===null?localStorage.removeItem('zoo4'):localStorage.setItem('zoo4',saved);document.querySelectorAll('dialog').forEach(d=>d.remove())}
  return out.join('\n');
