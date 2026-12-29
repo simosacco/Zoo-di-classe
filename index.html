@@ -14,7 +14,7 @@
 html{scroll-padding-top:90px;scrollbar-gutter:stable}
 html:has(.fs){overflow:hidden;scrollbar-gutter:auto}
 body{margin:0;min-height:100vh;color:var(--text);font:17px/1.45 ui-rounded,"SF Pro Rounded","Segoe UI Variable Text","Segoe UI",system-ui,Roboto,sans-serif;background:linear-gradient(var(--sky),transparent 420px) no-repeat var(--bg);padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
-h1{font-size:19px;line-height:1.1;margin:0;font-weight:800}
+h1{white-space:nowrap;font-size:19px;line-height:1.1;margin:0;font-weight:800}
 h2{font-size:26px;line-height:1.2;margin:2px 0;font-weight:800;text-wrap:balance}
 main{max-width:1200px;margin:0 auto;padding:18px 16px}
 .mu{color:var(--muted);font-size:14px}.ctr{text-align:center}
@@ -27,7 +27,8 @@ header{position:sticky;top:0;z-index:9;background:var(--bar);-webkit-backdrop-fi
 .logo{font-size:30px;line-height:1}
 #cn{display:block;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs,.tools{display:flex;gap:4px;align-items:center}
-.tab,.tool{min-height:48px;border:0;border-radius:14px;background:none;color:var(--text);font:inherit;font-weight:600;padding:0 13px;cursor:pointer;white-space:nowrap}
+.tab,.tool{min-height:48px;border:0;border-radius:14px;background:none;color:var(--text);font:inherit;font-weight:600;padding:0 11px;cursor:pointer;white-space:nowrap}
+#acc{max-width:132px;overflow:hidden;text-overflow:ellipsis}
 .tool{background:var(--chip);border:1px solid var(--line);font-size:15px}
 .tab:hover,.tool:hover{background:var(--soft)}
 .tab.on{background:var(--accent);color:var(--onacc)}
@@ -774,6 +775,6 @@ document.addEventListener('click',e=>{
 });
 render();
 </script>
-<script defer src="cloud.js?v=8"></script>
+<script defer src="cloud.js?v=9"></script>
 </body>
 </html>

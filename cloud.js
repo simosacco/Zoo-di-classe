@@ -9,7 +9,7 @@ const cData=s=>{const o={};CKEYS.forEach(k=>{if(s[k]!==undefined)o[k]=s[k]});ret
 const cSig=e=>JSON.stringify([e.name,cData(e.state)]);
 const isDirty=e=>!!e.cid&&e.role!=='viewer'&&cSig(e)!==e.sig;
 const eh=x=>esc(x==null?'':x);
-function cStatus(){if(!cloudOn())return '☁ Solo su questo PC';if(!USER)return '☁ Accedi';const n=String(USER.name||'').split(' ')[0];return '☁ '+n+(CL.st==='err'?' ⚠️':CL.busy?' …':' ✓')}
+function cStatus(){if(!cloudOn())return '☁ Solo su questo PC';if(!USER)return '☁ Accedi';const n=String(USER.name||'').split(' ')[0];return (CL.st==='err'?'⚠️ ':CL.busy?'☁ … ':'✓ ')+n}
 const rs=()=>{const a=document.getElementById('acc');if(a)a.textContent=cStatus()};
 function cloudGuard(){if(CL.shr&&!DB.list.some(c=>c.cid===CL.shr.id))CL.shr=null}
 const errTxt=x=>{const m=String((x&&x.message)||x);return /fetch|network/i.test(m)?'Nessuna connessione: riprovo da solo appena torna':m};
@@ -118,7 +118,7 @@ function liveOn(token){
   if(p.eventType==='DELETE')return;
   const e=table==='class_revs'&&DB.list.find(x=>x.cid===p.new.class_id);
   if(!e||p.new.rev>e.rev)cloudSync()}];
- RT=sb.channel('zoo').on(...ev('class_revs')).on(...ev('class_members')).on(...ev('class_invites')).subscribe(st=>{CL.live=st==='SUBSCRIBED';if(CL.live)cloudSync()});
+ RT=sb.channel('zoo').on(...ev('class_revs')).on(...ev('class_members')).on(...ev('class_invites')).subscribe(st=>{CL.live=st==='SUBSCRIBED';if(CL.live)cloudSync();if(S.view==='classi')softRender()});
 }
 const udata=()=>({kitMode:DB.kitMode,gkits:DB.gkits,snd:DB.snd});
 async function pullUD(){
