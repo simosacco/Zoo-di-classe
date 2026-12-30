@@ -4,7 +4,7 @@ const CFG=window.ZOO_CONFIG||{};
 let sb=null,USER=null,CL={st:'',busy:false,shr:null,err:''},_cs=null,_cu=null;
 const cloudOn=()=>!!(CFG.url&&CFG.key&&window.supabase&&window.supabase.createClient);
 const RNAME={owner:'Responsabile',editor:'Può modificare',viewer:'Solo lettura'};
-const CKEYS=['kids','quiz','ev','dx','act','au','auc','teachers','kits','ann','annAct','log'];
+const CKEYS=['kids','quiz','ev','dx','act','au','auc','teachers','kits','ann','annAct','log','stu','asg'];
 const cData=s=>{const o={};CKEYS.forEach(k=>{if(s[k]!==undefined)o[k]=s[k]});return o};
 const cSig=e=>JSON.stringify([e.name,cData(e.state)]);
 const isDirty=e=>!!e.cid&&e.role!=='viewer'&&cSig(e)!==e.sig;
@@ -105,7 +105,7 @@ function softRender(n=0){clearTimeout(_sr);const a=document.activeElement;if(n<5
 let _wait=false;
 function cloudSync(){
  if(!USER||_wait)return;_wait=true;let ch=false;
- run(async()=>{_wait=false;ok(await sb.rpc('accept_invites'));ch=await pullAll();if(CL.shr){const o=JSON.stringify(CL.shr);await loadShare(CL.shr.id);ch=ch||o!==JSON.stringify(CL.shr)}await pushAll()}).then(()=>{if(ch)softRender()});
+ run(async()=>{_wait=false;ok(await sb.rpc('accept_invites'));ch=await pullAll();if(CL.shr){const o=JSON.stringify(CL.shr);await loadShare(CL.shr.id);ch=ch||o!==JSON.stringify(CL.shr)}if(S.view==='alunni'){const o=JSON.stringify(CL.stu);await loadStu();ch=ch||o!==JSON.stringify(CL.stu)}await pushAll()}).then(()=>{if(ch)softRender()});
 }
 // Rete di sicurezza se il tempo reale è bloccato (per esempio dalla rete della scuola).
 function cloudPoll(){if(!CL.busy&&!document.hidden)cloudSync()}
@@ -161,7 +161,7 @@ function dropLocal(test){
  if(!DB.list.some(c=>c.id===DB.cur))useClass(DB.list[0].id);
 }
 // Solo su questo dispositivo; si esce anche senza rete.
-async function cloudOut(){if(sb)liveOff();USER=null;_cu=null;CL.st='';CL.shr=null;clearTimeout(_cs);if(sb)await sb.auth.signOut({scope:'local'})}
+async function cloudOut(){if(sb)liveOff();USER=null;_cu=null;CL.st='';CL.shr=CL.stu=null;clearTimeout(_cs);if(sb)await sb.auth.signOut({scope:'local'})}
 function cloudAct(a,d){
  const ent=()=>DB.list.find(x=>x.id===d.id);
  if(a==='cgin'){if(!sb){note('Gli account non sono configurati');return false}sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}}).then(r=>{if(r.error)note(errTxt(r.error))});return false}

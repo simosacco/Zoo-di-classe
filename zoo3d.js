@@ -1,0 +1,215 @@
+// Motore 3D: animali animati, cosmetici, aure e miniature nelle pagine.
+// Un solo contesto WebGL disegna tutto e copia il risultato nelle singole tele: così una classe intera resta leggera.
+// Se il 3D non è disponibile le pagine restano con i simboli.
+import * as T from './vendor/three-0.188.min.js';
+import { makeAcc, has, tick } from './cosmetici3d.js';
+import { Island } from './isola3d.js';
+const PI = Math.PI, CALM = matchMedia('(prefers-reduced-motion:reduce)'), dpr = () => Math.min(devicePixelRatio || 1, 2);
+let R = null, META = null, ENV = null;
+
+/* ---------- materiali ---------- */
+// aG = lucido, aM = metallo (per vertice). uAura/uAmt = bordo luminoso dell’aura sul modello.
+function surface() {
+  const m = new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55, stencilWrite: true, stencilRef: 255, stencilZPass: T.ReplaceStencilOp }), u = m.userData.u = { uAura: { value: new T.Color() }, uAmt: { value: 0 } };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aG;attribute float aM;varying float vG;varying float vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=aG;vM=aM;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG;varying float vM;uniform vec3 uAura;uniform float uAmt;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.86,.14,vG);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fr=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.);totalEmissiveRadiance+=uAura*fr*uAmt;');
+  };
+  m.customProgramCacheKey = () => 'zoo'; return m;
+}
+// Alone che segue la pelle dell’animale: strati sempre più larghi dello stesso modello, mossi dallo stesso scheletro.
+// Lo stencil li fa vedere solo fuori dalla sagoma e una volta per punto, così il contorno resta pulito.
+const shell = (inf, i) => new T.ShaderMaterial({
+  transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 2 + i, stencilFunc: T.GreaterStencilFunc, stencilZPass: T.ReplaceStencilOp, uniforms: { uC: { value: new T.Color() }, uA: { value: 0 }, uInf: { value: inf }, uT: { value: 0 } },
+  vertexShader: `#include <common>
+#include <skinning_pars_vertex>
+uniform float uInf,uT;
+void main(){
+#include <beginnormal_vertex>
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+vec3 n=normalize(objectNormal);float w=.85+.3*sin(transformed.y*9.-uT*3.4+transformed.x*4.)+.18*sin(transformed.z*7.+uT*2.3);
+transformed+=n*uInf*w;transformed.y+=uInf*.55*w*max(n.y,0.);
+gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}`,
+  fragmentShader: `uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC,uA);
+#include <colorspace_fragment>
+}` });
+function dot(draw) { const c = document.createElement('canvas'); c.width = c.height = 64; draw(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t }
+let TXG, TXS, TXR;
+const glowTex = () => TXG ||= dot(x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#ffffffb0'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 64, 64) });
+const starTex = () => TXS ||= dot(x => { x.fillStyle = '#fff'; x.translate(32, 32); x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 7 : 31; x.lineTo(Math.cos(a) * r, Math.sin(a) * r) } x.fill() });
+const ringTex = () => TXR ||= dot(x => { const g = x.createRadialGradient(32, 32, 10, 32, 32, 32); g.addColorStop(0, '#ffffff30'); g.addColorStop(.62, '#ffffff70'); g.addColorStop(.74, '#ffffff'); g.addColorStop(.84, '#ffffff60'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 64, 64) });
+const shadowMat = () => shadowMat.m ||= new T.MeshBasicMaterial({ map: glowTex(), color: '#0b2418', transparent: true, opacity: .34, depthWrite: false });
+export const basic = () => basic.m ||= surface();
+
+/* ---------- modelli ---------- */
+const GEO = {};
+const base = new URL('modelli/', import.meta.url);
+export const loadGeo = n => GEO[n] ||= (async () => {
+  const r = await fetch(new URL(n + '.bin.gz', base)); if (!r.ok) throw Error('modello ' + n);
+  let b = await r.arrayBuffer(); if (new Uint8Array(b, 0, 2)[0] === 31) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const [nv, ni, nb] = new Uint32Array(b, 0, 3), g = new T.BufferGeometry(); let o = 12; const take = (A, k) => { const a = new A(b, o, k); o += a.byteLength + 3 & ~3; return a };
+  const p = take(Int16Array, nv * 3), n3 = take(Int8Array, nv * 3), c = take(Uint8Array, nv * 4), si = take(Uint8Array, nv * 4), sw = take(Uint8Array, nv * 4), ix = take(Uint16Array, ni);
+  const P = Float32Array.from(p, v => v / 8192), C = new Float32Array(nv * 3), G = new Float32Array(nv), L = Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 });
+  for (let i = 0; i < nv; i++) { for (let k = 0; k < 3; k++)C[i * 3 + k] = L[c[i * 4 + k]]; G[i] = c[i * 4 + 3] / 255 }
+  g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(n3), 3, true)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('aG', new T.BufferAttribute(G, 1));
+  g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(si), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(sw), 4, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(ix), 1));
+  const sk = g.skin = new T.BufferGeometry(); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) sk.setAttribute(k, g.attributes[k]); sk.setIndex(new T.BufferAttribute(new Uint16Array(ix.subarray(0, nb)), 1)); return g; // solo il corpo, senza occhi e bocca: serve all’aura
+})().catch(e => { delete GEO[n]; throw e });
+
+const sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (a, b, k) => a + (b - a) * k;
+export class Pet {
+  constructor(n, geo, seed = 0) {
+    this.n = n; this.M = META[n]; this.seed = seed; this.g = new T.Group(); this.in = new T.Group(); this.g.add(this.in);
+    this.mat = surface(); this.B = {}; this.worn = {}; this.acc = {}; this.mode = 'idle'; this.mix = 0; this.ph = seed; this.an = 0; this.ev = -9; this.slp = 0;
+    const abs = { root: [0, 0, 0] }, root = new T.Bone(), L = []; this.abs = abs; this.B.root = root;
+    for (const [b, , p] of this.M.bones) { abs[b] = p; this.B[b] = new T.Bone(); L.push(this.B[b]) }
+    for (const [b, par, p] of this.M.bones) { const q = abs[par]; this.B[b].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); this.B[b].userData.p = this.B[b].position.clone(); this.B[par].add(this.B[b]) }
+    this.mesh = new T.SkinnedMesh(geo, this.mat); this.mesh.add(root); this.mesh.updateMatrixWorld(true); this.sk = new T.Skeleton(L); this.mesh.bind(this.sk); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.in.add(this.mesh);
+    const sh = new T.Mesh(new T.PlaneGeometry(1, 1), shadowMat()); sh.rotation.x = -PI / 2; sh.position.set(0, .008, (this.M.long[0] + this.M.long[1]) / 2); sh.scale.set(this.M.wide * 3, (this.M.long[1] - this.M.long[0]) * 1.4, 1); this.shadow = sh; this.g.add(sh);
+  }
+  wear(worn = {}, off = {}) {
+    const sig = JSON.stringify([worn, off]); if (sig === this.wsig) return; this.wsig = sig;
+    for (const c of ['hat', 'eyes', 'neck', 'back', 'toy']) {
+      const id = worn[c]; let o = this.acc[c];
+      if (o && this.worn[c] !== id) { o.removeFromParent(); o.traverse(x => { x.geometry && x.geometry.dispose() }); o = this.acc[c] = null }
+      if (id && !o && has(c, id)) {
+        const A = this.M.at, e = A.eyes; o = this.acc[c] = makeAcc(c, id, this.mat, e.w, e.r);
+        const to = (b, p) => { this.B[b].add(o); const q = this.abs[b]; o.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]) };
+        if (c === 'hat') { to('head', A.hat.p); o.scale.setScalar(A.hat.s); o.rotation.x = A.hat.rx }
+        else if (c === 'eyes') to('head', [0, e.p[1], e.p[2] + .012]);
+        else if (c === 'neck') { to('body', A.neck.p); o.scale.setScalar(A.neck.r); o.rotation.x = A.neck.rx }
+        else if (c === 'back') { to('body', A.back.p); o.scale.setScalar(A.back.s); o.rotation.x = -A.back.rx }
+        else { this.g.add(o); o.position.set(this.M.wide * .72 + .36, 0, .32) }
+        o.userData.p = o.position.clone();
+      }
+      this.worn[c] = id; if (o) { const f = off[c] || { x: 0, y: 0 }, p = o.userData.p; o.position.set(p.x + f.x * .025, p.y - f.y * .025, p.z) }
+    }
+  }
+  aura(n, hex) {
+    if (n === this.an && hex === this.ahex) return; this.an = n; this.ahex = hex;
+    if (this.ag) { this.ag.forEach(o => { o.removeFromParent(); o.material.dispose() }); this.ag = null } this.mat.userData.u.uAmt.value = 0; if (!n) return;
+    const c = this.ac = new T.Color(hex), k = n / 40, G = this.ag = [], add = (o, p = this.in) => { p.add(o); G.push(o); return o };
+    const w = .07 + k * .13; this.sh = [.18, .36, .54, .77, 1].map((q, i) => { const m = new T.SkinnedMesh(this.mesh.geometry.skin, shell(w * q, i)); m.bind(this.sk, this.mesh.bindMatrix); m.frustumCulled = false; m.userData.a = [.62, .38, .28, .2, .13][i]; m.renderOrder = 1 + i; return add(m) });
+    // Livelli più alti: anello a terra (6), scintille (12), battito (15), orbite di luce (25), colori che scorrono (30).
+    this.ring = n >= 6 && add(new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: ringTex(), color: c, transparent: true, opacity: .75, depthWrite: false })), this.g);
+    if (this.ring) { this.ring.rotation.x = -PI / 2; this.ring.position.set(0, .014, this.shadow.position.z); this.ring.scale.setScalar(Math.max(this.M.wide * 2, this.M.long[1] - this.M.long[0]) * 1.35) }
+    const np = n >= 12 ? 10 + Math.round(k * 16) : n >= 3 ? 7 : 0; this.pt = null;
+    if (np) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(np * 3), 3)); this.pt = add(new T.Points(g, new T.PointsMaterial({ map: n >= 12 ? starTex() : glowTex(), color: c.clone().lerp(new T.Color('#fff'), .1), size: n >= 12 ? .2 : .13, transparent: true, depthWrite: false })), this.g); this.pt.frustumCulled = false; this.pt.renderOrder = 9 }
+    this.orb = n >= 25 ? [0, 1].map(i => { const m = add(new T.Mesh(new T.TorusGeometry(1, .011, 8, 60, PI * .8), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .9 })), this.g); m.scale.setScalar(this.M.wide * 1.3 + .08); m.renderOrder = 8; return m }) : null;
+  }
+  play(e) { this.ev = this.t || 0; this.evn = e }
+  // speed 0–1 = quanto cammina. Tutte le animazioni sono calcolate qui, così si fondono senza scatti.
+  update(t, dt, speed = 0) {
+    const B = this.B, M = this.M, s = this.seed, g = M.gait, set = (b, x = 0, y = 0, z = 0) => B[b] && B[b].rotation.set(x, y, z); this.t = t;
+    const w = this.mix = ease(this.mix, speed, Math.min(1, dt * 7)), rate = { quad: 9.5, bip: 9, waddle: 9, hop: 7.5, slide: 6 }[g]; this.ph += dt * rate * Math.max(.0, w); const p = this.ph;
+    const sl = this.slp = ease(this.slp, this.mode === 'sleep' ? 1 : 0, Math.min(1, dt * 3)), br = sin(t * (2.1 - sl) + s), look = (sin(t * .43 + s * 3) + sin(t * .71 + s)) * .5;
+    let y = 0, rx = 0, rz = 0, sy = 1 + br * .012, hx = br * .022, hy = look * .3 * (1 - w) * (1 - sl), hz = sin(t * .5 + s * 2) * .05 * (1 - sl), spin = 0;
+    const L = (b, v) => { if (B[b]) B[b].rotation.x = v };
+    const tail = sin(t * (3.4 + w * 5) + s) * (.28 + w * .15) * (1 - sl * .8); set('tail', br * .05, tail * .7, 0); set('tail2', 0, tail, 0);
+    const fl = Math.max(0, sin(t * 1.1 + s * 5) - .93) * 9, ew = sin(t * 1.7 + s) * .04; set('earL', 0, 0, ew - fl * .35 * (1 - sl) - sl * .15); set('earR', 0, 0, -ew + fl * .2 + sl * .15);
+    if (g === 'quad') { const a = sin(p) * .62 * w; L('legFL', a); L('legBR', a); L('legFR', -a); L('legBL', -a); y = Math.abs(cos(p)) * .035 * w; rz = sin(p) * .035 * w; hx += sin(p * 2) * .04 * w }
+    else if (g === 'hop') { const q = (p % PI + PI) % PI / PI, h = sin(q * PI); y = h * .3 * w; rx = (-.28 + q * .5) * w; L('legFL', (.6 - q * 1.3) * w); L('legFR', (.6 - q * 1.3) * w); L('legBL', (.9 - 1.5 * q) * w); L('legBR', (.9 - 1.5 * q) * w); sy *= 1 + (h - .45) * .14 * w; if (B.earL && this.n === 'coniglio') { B.earL.rotation.x = B.earR.rotation.x = -h * .4 * w } }
+    else if (g === 'slide') { for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 2 * PI, v = sin(t * 1.8 + i * 1.3 + s) * .07 + sin(p + i * PI / 2) * .24 * w; B['t' + i].rotation.set(-v * cos(a), 0, v * sin(a)) } y = Math.abs(sin(p)) * .05 * w; sy *= 1 + sin(p * 2) * .035 * w + br * .012; rx = .06 * w }
+    else { const a = sin(p) * (g === 'waddle' ? .5 : .75) * w; L('legBL', a); L('legBR', -a); rz = sin(p) * (g === 'waddle' ? .15 : .06) * w; y = Math.abs(cos(p)) * .04 * w; const r = br * .05 + .04; set('armL', -a * .9, 0, r + .1 * w); set('armR', a * .9, 0, -r - .1 * w); hz -= rz * .7 }
+    if (B.wingL) { const f = sin(t * (2.4 + w * 9) + s) * (.16 + w * .3); set('wingL', 0, f - .1, f * .5); set('wingR', 0, -f + .1, -f * .5) }
+    if (B.trunk) { set('trunk', sin(t * .9 + s) * .1, 0, sin(t * .7 + s) * .16); set('trunk2', sin(t * 1.1 + s) * .16, 0, sin(t * .8 + s) * .14) }
+    // Gesti: salto di gioia e saluto.
+    const e = t - this.ev; if (e >= 0 && e < 1.5) {
+      const k = e / 1.5, j = this.evn === 'ciao' ? 0 : Math.abs(sin(k * PI * 3)) * (1 - k * .5); y += j * .34; sy *= 1 + (j - .3) * .12; if (this.evn !== 'ciao') spin = (1 - (1 - k) ** 3) * 2 * PI; const env = sin(k * PI);
+      hz += sin(e * 11) * .14 * env; hx -= .12 * env; if (B.armL) { B.armL.rotation.z = 2.1 * env + sin(e * 14) * .25 * env; if (this.evn !== 'ciao') B.armR.rotation.z = -2.1 * env } else if (B.legFL && this.evn === 'ciao') B.legFL.rotation.x = -(1.2 + sin(e * 13) * .35) * env; if (B.trunk) { B.trunk.rotation.x -= .9 * env; B.trunk2.rotation.x -= .5 * env }
+    }
+    if (sl > .01) { hx += .2 * sl; if (g === 'quad' || g === 'hop') { y -= .24 * sl; for (const b of ['legFL', 'legFR']) B[b].rotation.x -= 1.25 * sl; for (const b of ['legBL', 'legBR']) B[b].rotation.x += 1.25 * sl } else if (g !== 'slide') { y -= .06 * sl; hz += .16 * sl } sy *= 1 + br * .018 * sl }
+    B.root.position.y = 0; B.body.position.copy(B.body.userData.p); B.body.position.y += y; B.body.rotation.set(rx, 0, rz); B.body.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy)); B.root.rotation.y = spin; B.head.rotation.set(hx, hy, hz);
+    const bk = (t * .31 + s * .37) % 1, ey = Math.max(.08, 1 - sl * .95 - (bk > .965 ? sin((bk - .965) / .035 * PI) : 0)); B.eyeL.scale.y = B.eyeR.scale.y = ey;
+    this.shadow.scale.x = M.wide * 3 * (1 - Math.max(0, y) * .5);
+    for (const c in this.acc) if (this.acc[c]) tick(this.acc[c], t + s);
+    if (this.ag) this.glow(t);
+  }
+  glow(t) {
+    const n = this.an, k = n / 40, c = this.ac.clone(), pulse = n >= 15 ? .82 + .28 * sin(t * 3.6) : 1; if (n >= 30) c.offsetHSL(sin(t * 1.4) * .13, 0, 0);
+    const u = this.mat.userData.u; u.uAura.value.copy(c); u.uAmt.value = (.28 + k * .75) * pulse; for (const m of this.sh) { const q = m.material.uniforms; q.uC.value.copy(c); q.uT.value = t + this.seed; q.uA.value = Math.min(1, m.userData.a * (.85 + k * .45) * pulse) }
+    if (this.ring) { this.ring.material.color.copy(c); this.ring.material.opacity = .6 * pulse + .1; this.ring.rotation.z = t * .3 }
+    if (this.pt) { const a = this.pt.geometry.attributes.position, N = a.count, r = this.M.wide + .16; for (let i = 0; i < N; i++) { const q = (t * .22 + i * .618) % 1, h = i * 2.4 + t * (n >= 12 ? .7 : .2); a.setXYZ(i, sin(h) * r * (1.05 - q * .25), q * (this.M.tall + .25), cos(h) * r * (1.05 - q * .25)) } a.needsUpdate = true; this.pt.material.opacity = .9 * (n >= 12 ? .75 + .25 * sin(t * 6) : .8) }
+    if (this.orb) this.orb.forEach((o, i) => { o.material.color.copy(c); o.position.set(0, this.M.tall * .3, 0); o.rotation.set(PI / 2 + sin(t * .8) * .14, cos(t * .7) * .12, t * 1.1 + i * PI) });
+  }
+  dispose() { this.g.removeFromParent(); this.aura(0); this.wear({}); this.sk.dispose(); this.mat.dispose(); this.shadow.geometry.dispose() }
+}
+// hi = modello dettagliato, solo per l’animale grande dell’armadio.
+export const makePet = async (sp, seed, hi) => { const n = SPN[sp] || SPN[0]; return new Pet(n, await loadGeo(hi ? n : n + '.lo'), seed) };
+export const dressPet = (p, d) => { p.wear(d.worn, d.off); p.aura(d.n || 0, d.n ? MET[d.n - 1][1] : '') };
+
+/* ---------- disegno ---------- */
+export function lights(s) { const h = new T.HemisphereLight('#ffffff', '#8fae93', 1.25), d = new T.DirectionalLight('#fff3df', 2.3), b = new T.DirectionalLight('#cfe4ff', .9); d.position.set(2.5, 4, 3.5); b.position.set(-3, 2.5, -3); s.add(h, d, b); s.environment = ENV; return { h, d, b } }
+export function blit(cv, scene, cam) {
+  const w = cv.width, h = cv.height, z = R.domElement; if (z.width < w || z.height < h) R.setSize(Math.max(z.width, w), Math.max(z.height, h), false);
+  R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true); R.clear(); R.render(scene, cam);
+  const x = cv.x2d ||= cv.getContext('2d'); x.clearRect(0, 0, w, h); x.drawImage(z, 0, z.height - h, w, h, 0, 0, w, h);
+}
+function init() {
+  R = new T.WebGLRenderer({ alpha: true, antialias: true, stencil: true, powerPreference: 'high-performance' }); R.setPixelRatio(1); R.setSize(512, 512, false); R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1.02; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.setClearColor(0, 0);
+  R.domElement.addEventListener('webglcontextlost', () => { Z.ok = false; dispatchEvent(new Event('zoo3d')) });
+  const s = new T.Scene(), sky = new T.Mesh(new T.SphereGeometry(10, 24, 16), new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })), P = sky.geometry.attributes.position, C = []; for (let i = 0; i < P.count; i++) { const k = P.getY(i) / 20 + .5; C.push(.45 + k * .6, .55 + k * .55, .5 + k * .7) } sky.geometry.setAttribute('color', new T.Float32BufferAttribute(C, 3)); s.add(sky);
+  for (const [x, y, z, w] of [[3, 6, 4, 3], [-5, 4, 2, 2], [0, 3, -7, 3]]) { const m = new T.Mesh(new T.PlaneGeometry(w, w), new T.MeshBasicMaterial({ color: new T.Color(5, 5, 5), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m) }
+  const pm = new T.PMREMGenerator(R); ENV = pm.fromScene(s, .03).texture; pm.dispose();
+}
+
+/* ---------- miniature nelle pagine ---------- */
+const TH3 = new Map(), ICO = new Map(); let sc, cam, cap = 60, ptr = 0, last = 0, isl = null, IO;
+function frame(e, asp) {
+  const p = e.pet, M = p.M, W = p.worn, H = M.tall + (W.hat ? .34 : .1), toy = !!W.toy, air = /^t(2|3)$/.test(W.toy || ''), top = air ? Math.max(H, 1.72) : H, yaw = (e.yaw ?? .42), lz = Math.max(M.wide, (M.long[1] - M.long[0]) * .36 + .12) + (W.back ? .1 : 0) + (p.an ? .14 : 0) + (p.an >= 25 ? M.wide * .25 : 0);
+  const hw = lz + (toy ? .34 : 0), hh = top / 2 + .08, d = Math.max(hh, hw / asp) / Math.tan(cam.fov * PI / 360) + .5; p.g.rotation.y = yaw; const cx = toy ? .27 : 0;
+  cam.aspect = asp; cam.position.set(cx, top * .5 + d * .14, d); cam.lookAt(cx, top * .5 - .03, 0); cam.updateProjectionMatrix();
+}
+function draw(e, t) {
+  const dt = Math.min(.1, t - (e.t || t)); e.t = t; if (!e.pet) return; e.pet.update(t, dt, e.walk ? 1 : 0); sc.add(e.pet.g); frame(e, e.cv.width / e.cv.height); blit(e.cv, sc, cam); sc.remove(e.pet.g); e.done = true;
+}
+async function sync(e, d) {
+  const sig = JSON.stringify(d); if (sig === e.sig) return; e.sig = sig; e.d = d;
+  if (!e.pet || e.pet.n !== SPN[d.sp]) { const want = d.sp; let p; try { p = await makePet(want, e.seed, e.hi) } catch (x) { e.sig = ''; return } if (e.d.sp !== want) return p.dispose(); if (e.pet) e.pet.dispose(); e.pet = p }
+  dressPet(e.pet, e.d); if (e.el && e.cv.parentNode !== e.el) e.el.replaceChildren(e.cv); draw(e, now());
+}
+const now = () => performance.now() / 1000, hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 100 };
+function mount(root = document) {
+  if (!Z.ok) return;
+  for (const el of root.querySelectorAll('[data-p3]')) {
+    const id = el.dataset.p3, d = Z.get(id); if (!d) continue; const key = (el.dataset.slot || '') + id; let e = TH3.get(key);
+    if (!e) { e = { cv: document.createElement('canvas'), seed: hash(id), vis: true, hi: el.dataset.w > 150 }; e.cv.setAttribute('aria-hidden', 'true'); TH3.set(key, e); IO.observe(e.cv); e.cv.e3 = e; if (el.dataset.spin) spinnable(e) }
+    const k = dpr(), w = Math.round(el.dataset.w * k), h = Math.round(el.dataset.h * k); if (e.cv.width !== w || e.cv.height !== h) { e.cv.width = w; e.cv.height = h; e.cv.style.cssText = `width:${el.dataset.w}px;height:${el.dataset.h}px`; e.done = false }
+    e.el = el; if (e.pet && e.done) el.replaceChildren(e.cv); sync(e, d); if (e.pet && !e.done) { el.replaceChildren(e.cv); draw(e, now()) } if (el.dataset.pop && e.pet && e.popd !== el.dataset.pop) { e.popd = el.dataset.pop; e.pet.play('happy') }
+  }
+  for (const el of root.querySelectorAll('[data-i3]')) icon(el);
+  const is = root.querySelector('[data-isola]'); if (is) { isl ||= new Island({ makePet, dressPet, blit, basic, lights, dpr, calm: CALM }); isl.mount(is, Z.isola()) } else if (isl) isl.off();
+  if (TH3.size > 150) for (const [k, e] of TH3) if (!e.cv.isConnected) { IO.unobserve(e.cv); e.pet && e.pet.dispose(); TH3.delete(k) }
+}
+function spinnable(e) { let x0 = null; e.yaw = .42; e.cv.style.touchAction = 'pan-y'; e.cv.style.cursor = 'grab'; e.cv.onpointerdown = v => { x0 = v.clientX; e.cv.setPointerCapture(v.pointerId) }; e.cv.onpointermove = v => { if (x0 !== null) { e.yaw += (v.clientX - x0) * .012; x0 = v.clientX; if (CALM.matches) draw(e, now()) } }; e.cv.onpointerup = e.cv.onpointercancel = () => x0 = null }
+// Icona di un cosmetico: disegnata una volta sola, poi riusata come immagine.
+function icon(el) {
+  const id = el.dataset.i3, a = AL.find(x => x[0] === id); if (!a || el.firstElementChild) return; const px = +el.dataset.px || 72; let u = ICO.get(id);
+  if (!u) {
+    const o = makeAcc(a[4], id, basic()), g = new T.Group(), cv = document.createElement('canvas'); cv.width = cv.height = 176; if (a[4] === 'back') o.rotation.y = PI; tick(o, 1.2); g.add(o); g.rotation.y = a[4] === 'eyes' ? .3 : a[4] === 'back' ? .35 : -.35; g.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(g, true), c = b.getCenter(new T.Vector3()), r = b.getBoundingSphere(new T.Sphere()).radius * .86; sc.add(g); const d = r / Math.tan(cam.fov * PI / 360); cam.aspect = 1; cam.near = .01; cam.position.set(c.x, c.y + d * .22, c.z + d); cam.lookAt(c); cam.updateProjectionMatrix(); blit(cv, sc, cam); sc.remove(g); o.traverse(x => { x.geometry && x.geometry.dispose() }); ICO.set(id, u = cv.toDataURL('image/png'));
+  }
+  const i = new Image(px, px); i.src = u; i.alt = ''; i.draggable = false; el.replaceChildren(i);
+}
+let slow = 0;
+function loop(ms) {
+  requestAnimationFrame(loop); if (!Z.ok || document.hidden) return; const t = ms / 1000, dt = Math.min(.2, t - last); last = t;
+  if (isl && isl.on) { try { isl.draw(t, dt) } catch (e) { Z.ok = false; console.error(e); dispatchEvent(new Event('zoo3d')) } return }
+  const L = []; for (const e of TH3.values()) if (e.vis && e.pet && e.cv.isConnected) L.push(e); if (!L.length) return;
+  if (CALM.matches) { L.forEach(e => { if (!e.done) draw(e, 1) }); return }
+  // Se il computer è lento disegna meno animali per fotogramma, a turno.
+  slow = slow * .9 + dt * .1; if (slow > .04) cap = Math.max(1, cap * .93); else if (slow < .024) cap = Math.min(60, cap + .3);
+  for (let i = 0, n = Math.min(L.length, Math.ceil(cap)); i < n; i++)draw(L[ptr++ % L.length], t);
+}
+export const Z = window.Z3 = { ok: false, get: () => null, isola: () => null, mount, geo: loadGeo, play: (id, e = 'happy') => { for (const [k, x] of TH3) if (k.endsWith(id) && x.pet) x.pet.play(e); if (isl) isl.play(id, e) }, walk: (key, v) => { const e = TH3.get(key); if (e) e.walk = v }, stats: () => ({ cap, slow, n: TH3.size, tris: R.info.render.triangles, isl: isl && isl.q }) };
+try {
+  init(); sc = new T.Scene(); lights(sc); cam = new T.PerspectiveCamera(24, 1, .05, 200);
+  IO = new IntersectionObserver(l => l.forEach(x => x.target.e3.vis = x.isIntersecting), { rootMargin: '80px' });
+  META = await (await fetch(new URL('animali.json', base))).json(); Z.ok = true; dispatchEvent(new Event('zoo3d')); requestAnimationFrame(loop);
+} catch (e) { console.warn('3D non disponibile, restano i simboli:', e) }

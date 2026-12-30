@@ -1,5 +1,5 @@
 // Autocontrollo. Apri il sito in locale e nella console scrivi: await import('/test.js').then(m=>m.default())
-// Usa un database finto: non tocca Supabase e alla fine rimette i dati del browser com'erano.
+// Usa un database finto (da Supabase legge solo il listino pubblico) e alla fine rimette i dati del browser com'erano.
 export default async()=>{
  const g=(0,eval),out=[],saved=localStorage.getItem('zoo4'),wait=ms=>new Promise(r=>setTimeout(r,ms));
  const t=(n,c)=>out.push((c?'ok   ':'ERRORE ')+n),J=x=>JSON.parse(JSON.stringify(x));
@@ -55,6 +55,14 @@ export default async()=>{
  t('unione: eliminato da me ma modificato da loro resta',M([{id:1},{id:2}],[{id:1,a:1}],[{id:1},{id:2,n:3}]).length===2);
  t('unione: aggiunte di entrambi',M([],[{id:1}],[{id:2}]).length===2);
  t('unione: accessori di entrambi',M(['a'],['a','b'],['c'],'owned').join()==='c,b');
+ // alunni
+ t('vecchie classi: accesso alunni spento',g("fix({kids:[]}).stu.on===false&&Array.isArray(fix({kids:[]}).asg)"));
+ g("S.view='alunni';0");
+ g("S.stu={...S.stu,on:true};S.asg=[{id:'g1',quiz:'q',stars:2,min:50}];0");await g('run(pushAll)');
+ t('accesso e compiti arrivano online',srv.cls.srv1.data.stu.on===true&&srv.cls.srv1.data.asg.length===1);
+ {const k=srv.cls.srv1.data.kids[0],s0=k.stars;k.stars=s0-3;k.owned=['h1'];k.worn={hat:'h1'};srv.cls.srv1.rev++;g('DB.list[0].state.kids[0].stars+=1;0');await g('run(async()=>{await pullAll();await pushAll()})');const n=srv.cls.srv1.data.kids[0];
+ t('l’alunno compra mentre il docente dà una stella: valgono entrambi',n.stars===s0-2&&n.owned[0]==='h1'&&n.worn.hat==='h1');g('DB.list[0].state.kids[0].stars=11;S.stu.on=false;S.asg=[];0');await g('run(pushAll)')}
+ {const c=window.ZOO_CONFIG,L=await fetch(c.url+'/rest/v1/catalog?select=id,cat,price,name',{headers:{apikey:c.key}}).then(r=>r.json()),A=g('AL');t('listino del server uguale al catalogo',L.length===A.length&&A.every(a=>L.some(x=>x.id===a[0]&&x.cat===a[4]&&x.price===a[3]&&x.name===a[2])))}
  srv.mem[0].role='viewer';await g('run(async()=>{await pullAll()})');g("S.view='classe';render()");
   t('sola lettura: comandi nascosti, pagina Classi visibile',getComputedStyle(document.querySelector('.stp')).display==='none'&&getComputedStyle(document.querySelector(".tab[data-v='classi']")).display!=='none');
   document.querySelector(".kid [data-a='st'][data-n='1']").click();t('sola lettura: le modifiche sono bloccate',g('S.kids[0].stars')===11);if(dl())press('OK');
@@ -65,7 +73,7 @@ export default async()=>{
   t('eliminare una classe la toglie anche online',!srv.cls.srv2&&g('DB.list.length')===1);
   click('cgout');press('Esci e toglile');await wait(80);
   t('uscita: salvata online e tolta dal computer',srv.cls.srv1.data.kids[0].stars===12&&g("!USER&&DB.list.length===1&&!DB.list[0].cid"));
-  const bad=[];for(const v of ['classe','isola','quiz','kit','scambi','classi','guida','legal']){g(`S.view='${v}';render()`);t('pagina '+v,document.querySelector('#app').textContent.length>40);document.querySelectorAll('#app button,#app input,#app select,#app textarea,#app img').forEach(e=>{const l=e.tagName==='IMG'?e.hasAttribute('alt'):e.getAttribute('aria-label')||(e.labels&&e.labels.length)||/[a-zà-ú0-9]{2}|\d/i.test(e.textContent)&&e.tagName==='BUTTON';if(!l)bad.push(v+':'+(e.id||e.dataset.a||e.tagName))})}
+  const bad=[];for(const v of ['classe','isola','catalogo','quiz','kit','scambi','alunni','classi','guida','legal']){g(`S.view='${v}';render()`);t('pagina '+v,document.querySelector('#app').textContent.length>40);document.querySelectorAll('#app button,#app input,#app select,#app textarea,#app img').forEach(e=>{const l=e.tagName==='IMG'?e.hasAttribute('alt'):e.getAttribute('aria-label')||(e.labels&&e.labels.length)||/[a-zà-ú0-9]{2}|\d/i.test(e.textContent)&&e.tagName==='BUTTON';if(!l)bad.push(v+':'+(e.id||e.dataset.a||e.tagName))})}
  t('ogni comando ha un nome leggibile '+[...new Set(bad)],!bad.length)
  }catch(e){out.push('ERRORE '+e.stack)}
  finally{saved===null?localStorage.removeItem('zoo4'):localStorage.setItem('zoo4',saved);document.querySelectorAll('dialog').forEach(d=>d.remove())}
