@@ -54,6 +54,6 @@ async function stuPrint(id){
 /* ---------- collegamento al 3D ---------- */
 addEventListener('zoo3d',()=>{
  Z3.get=id=>{if(id==='hum'){const t=lookT();return t&&{hum:{ic:t.ic,look:JSON.parse(JSON.stringify(t.look||{}))}}}if(id==='cat'){const K=catS();return{sp:K.ysp,worn:K.worn,n:DB.pub?0:K.yau}}const k=S.kids.find(x=>x.id===id);return k&&{sp:k.sp,worn:k.worn||{},n:S.auc?auraN(k.lv):0}};
- Z3.isola=()=>{const ev=S.ev.find(e=>e.id===S.act);return{th:ev?ev.th:'day',deco:S.dx.concat(ev?ev.deco:[]),ctl:(l=>({zoom:!l||S.lim.zoom,rot:!l||S.lim.rot,tap:!!S.fs}))(S.fs||DB.pub),teachers:S.teachers.filter(t=>t.show).map(t=>({ic:t.ic,look:t.look})),kids:S.kids.map(k=>({id:k.id,sp:k.sp,worn:k.worn||{},n:S.au?auraN(k.lv):0}))}};
+ Z3.isola=()=>{const ev=S.ev.find(e=>e.id===S.act);return{th:ev?ev.th:'day',deco:S.dx.concat(ev?ev.deco:[]),ctl:(l=>({zoom:!l||S.lim.zoom,rot:!l||S.lim.rot,tap:!!S.fs}))(S.fs||DB.pub),teachers:S.teachers.filter(t=>t.show).map(t=>({id:t.id,ic:t.ic,look:t.look,walk:!!t.walk})),kids:S.kids.map(k=>({id:k.id,sp:k.sp,worn:k.worn||{},n:S.au?auraN(k.lv):0}))}};
  render();
 });

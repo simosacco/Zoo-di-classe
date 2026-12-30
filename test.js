@@ -3,9 +3,9 @@
 export default async()=>{
  const g=(0,eval),out=[],saved=localStorage.getItem('zoo4'),wait=ms=>new Promise(r=>setTimeout(r,ms));
  const t=(n,c)=>out.push((c?'ok   ':'ERRORE ')+n),J=x=>JSON.parse(JSON.stringify(x));
- const srv={cls:{},mem:[],off:false,n:0};
+ const srv={cls:{},mem:[],off:false,n:0,box:{in:[],out:[]}};
  const wrap=f=>{if(srv.off)return{error:{message:'Failed to fetch'}};const v=f();return{data:v===undefined?null:J(v),error:null}};
- const from=tab=>{const q={op:'sel',w:{}},b={select:()=>b,delete(){q.op='del';return b},upsert(){q.op='up';return b},update(){q.op='upd';return b},eq(k,v){q.w[k]=v;return b},single(){q.one=1;return b},maybeSingle(){q.one=1;return b},
+ const from=tab=>{const q={op:'sel',w:{}},b={select:()=>b,delete(){q.op='del';return b},upsert(v){q.op='up';srv.up=J(v);return b},update(){q.op='upd';return b},eq(k,v){q.w[k]=v;return b},single(){q.one=1;return b},maybeSingle(){q.one=1;return b},
   then(a,z){return Promise.resolve(wrap(()=>{
    if(tab==='user_data')return q.op==='sel'?null:undefined;
    if(tab==='classes'){if(q.op==='del'){delete srv.cls[q.w.id];srv.mem=srv.mem.filter(m=>m.c!==q.w.id);return}return srv.cls[q.w.id]}
@@ -13,6 +13,10 @@ export default async()=>{
    return []})).then(a,z)}};return b};
  const rpc=async(n,a)=>wrap(()=>{
   if(n==='create_class'){const id='srv'+(++srv.n);srv.cls[id]={id,name:a.new_name,data:a.new_data,rev:1};srv.mem.push({c:id,role:'owner'});return srv.cls[id]}
+  if(n==='accept_invites')return srv.box;
+  if(n==='share_send'){srv.sent=J(a);return a.p_to.length}
+  if(n==='share_open')return srv.pack;
+  if(n==='share_done'){srv.done=a.p_id;srv.box={in:[],out:[]};return}
   if(n==='save_class'){const c=srv.cls[a.cid];if(c.rev!==a.expected)return -1;c.name=a.new_name;c.data=J(a.new_data);return ++c.rev}});
  const ch={on(...a){if(a[1].table==='class_revs')srv.fire=a[2];return ch},subscribe(){return ch}};
  window.__sb={from,rpc,channel:()=>ch,removeChannel(){},realtime:{setAuth(){}},auth:{signOut:async()=>({})}};
@@ -74,6 +78,37 @@ export default async()=>{
   click('cgout');press('Esci e toglile');await wait(80);
   t('uscita: salvata online e tolta dal computer',srv.cls.srv1.data.kids[0].stars===12&&g("!USER&&DB.list.length===1&&!DB.list[0].cid"));
   const bad=[];for(const v of ['classe','isola','catalogo','quiz','compiti','riepilogo','kit','scambi','alunni','classi','guida','sostieni','legal']){g(`S.view='${v}';S.ged=true;S.me=S.teachers[0].id;catS().ed=true;render()`);t('pagina '+v,document.querySelector('#app').textContent.length>40);document.querySelectorAll('#app button,#app input,#app select,#app textarea,#app img').forEach(e=>{const l=e.tagName==='IMG'?e.hasAttribute('alt'):e.getAttribute('aria-label')||(e.labels&&e.labels.length)||/[a-zà-ú0-9]{2}|\d/i.test(e.textContent)&&e.tagName==='BUTTON';if(!l)bad.push(v+':'+(e.id||e.dataset.a||e.tagName))})}
+ // novità v11
+ {// risposte come le danno davvero le IA: grassetti, elenchi, commenti, numeri all’italiana, tagliate a metà
+ const IAX={
+pulita:"```\nTITOLO: Gli Egizi\n\nDOMANDA: Qual è il fiume dell’Egitto?\nTIPO: scelta\nGIUSTA: Nilo\nSBAGLIATA: Po\nSBAGLIATA: Tevere\nSUGGERIMENTO: È lunghissimo\nSPIEGAZIONE: Il Nilo è lungo 6.650 km.\n\nDOMANDA: Le piramidi sono in Egitto.\nTIPO: vero o falso\nRISPOSTA: Vero\n\nDOMANDA: Quanto fa 3,5 + 1?\nTIPO: numero\nRISPOSTA: 4,5\n\nDOMANDA: Il re si chiamava ___.\nTIPO: testo\nRISPOSTA: faraone | Faraone\n\nDOMANDA: Riordina\nTIPO: ordina\nELEMENTO: Alba\nELEMENTO: Sera\nELEMENTO: Notte\n\nDOMANDA: Abbina\nTIPO: abbina\nCOPPIA: cane = abbaia\nCOPPIA: gatto = miagola\n\nDOMANDA: Quali sono pari?\nTIPO: più risposte\nGIUSTA: 2\nGIUSTA: 4\nSBAGLIATA: 3\n\nDOMANDA: Chi fa le uova?\nTIPO: emoji\nGIUSTA: 🐔\nSBAGLIATA: 🐶\n```",
+sporca:"Certo! Ecco il quiz richiesto 😊\n\n**TITOLO:** Le tabelline\n\n---\n\n**DOMANDA 1:** Quanto fa 7 × 8?\n**TIPO:** numero\n**RISPOSTA:** 56 euro\n\n### 2. Domanda: Quali sono frutti?\n- TIPO: scelta\n- GIUSTE:\n  - Mela\n  - Pera\n- SBAGLIATE: Sedia | Tavolo\n\nDOMANDA: Leggi:\n«Il gatto\ndorme.»\nTipo: scelta\nRisposta corretta: Gatto\nRisposta sbagliata: Cane\n\nFammi sapere se vuoi altre domande: ne preparo quante vuoi!",
+rotta:"TITOLO: Prova\n\nDOMANDA: Quanto fa 1000 + 234?\nTIPO: numero\nRISPOSTA: 1.234\n\nDOMANDA: Senza risposta\nTIPO: scelta\nSBAGLIATA: Uno\n\nDOMANDA: Doppie\nTIPO: abbina\nCOPPIA: uno = a\nCOPPIA: due = a\n\nDOMANDA: Un mezzo?\nTIPO: numero\nRISPOSTA: 1/2\n\nDOMANDA: Buona?\nTIPO: vero o falso\nRISPOSTA: falso\n\nDOMANDA: <img src=x onerror=alert(1)>\nTIPO: scelta\nGIUSTA: <b>a</b>\nSBAGLIATA: b\n\nDOMANDA: Tagliata a me",
+attivita:"```\nATTIVITA: Disegna la cucina\nNOTA: Guardala dall’alto.\n\nATTIVITÀ: Conta le foglie\nNOTA: Scrivi il numero.\n```",
+video:"CERCA: ciclo dell’acqua bambini\nNOTA: Spiega la pioggia\nLINK: https://www.youtube.com/watch?v=dQw4w9WgXcQ\n\nCERCA: vulcani scuola primaria\nLINK: non sono sicuro"};
+ const P=(k,h=true)=>{window.__t=IAX[k];return g('iaParse(window.__t,'+h+')')},a=P('pulita'),b=P('sporca'),c=P('rotta'),z=a.quiz[0].qs;
+ t('IA: gli 8 tipi letti bene',z.map(q=>q.t).join()==='mc,tf,num,txt,ord,mat,mr,imc'&&z[0].o[z[0].a]==='Nilo'&&z[2].a===4.5&&z[6].a.map(i=>z[6].o[i]).sort().join()==='2,4'&&z[7].o[z[7].a].e==='🐔'&&!a.err.length);
+ t('IA: grassetti, elenchi e commenti non disturbano',b.quiz[0].title==='Le tabelline'&&b.quiz[0].qs.length===3&&b.quiz[0].qs[0].a===56&&b.quiz[0].qs[1].a.length===2&&!b.err.length);
+ t('IA: domande sbagliate segnalate, le altre restano',c.quiz[0].qs.length===2&&c.err.map(e=>e.n).join()==='1,2,3,4,7');
+ t('IA: attività e video',P('attivita').acts[1].n==='Scrivi il numero.'&&P('video').vids[0].u==='dQw4w9WgXcQ'&&P('video').vids[1].u==='');
+ t('IA: domande a voce solo in classe',(window.__t='DOMANDA: Racconta\nTIPO: voce',g('iaParse(window.__t,false)')).quiz.length===1&&g('iaParse(window.__t,true)').err.length===1);
+ // chi ripete il formato dell’esempio alla lettera deve ottenere domande valide
+ window.__t=g("iaPrompt({k:'cls',tp:'x',cl:'x',n:5,df:'media',ex:'',t:Object.keys(IAT)})").split('ESEMPIO')[1];{const r=g('iaParse(window.__t,false)');t('IA: gli esempi del prompt sono tutti validi',r.quiz[0].qs.length===9&&!r.err.length)}
+ g("S=DB.list[0].state=fix(mk());S.view='quiz';S.ia={k:'cls'};render()");document.querySelector('#iart').value=IAX.pulita;click('jiar');click('jias');t('IA: quiz salvato e giocabile',g('S.quiz.length')===1&&!!document.querySelector("[data-a='qplay']:not([disabled])"))}
+ t('email lette da testo copiato',JSON.stringify(g('mails')('Anna R. <Anna@Scuola.it>; marco@gmail.com, marco@gmail.com\nrotta@x'))==='{"ok":["anna@scuola.it","marco@gmail.com"],"bad":["rotta@x"]}');
+ {const r=g('sano')({quiz:[{title:'<b>',qs:[{t:'mc',q:'a',o:['x','y'],a:5},{t:'mc',q:'b',o:['x','y'],a:1,img:'https://spia.example/x.png'},{t:'hot',q:'c'},null,'z'],prize:{stars:1e9,to:'k1'}},7],kits:[{accs:['zzz','h1'],stars:'3'}],ev:'no',dx:['🌳','x'],kids:[{nick:'Anna Rossi',sp:99,lv:-3,stars:'2'}]});
+ t('pacchetto rovinato: resta solo ciò che è valido',r.quiz.length===2&&r.quiz[0].qs.length===1&&!r.quiz[0].qs[0].img&&r.quiz[0].prize.stars===100&&r.quiz[0].prize.to==='right'&&r.kits[0].accs.join()==='h1'&&r.kits[0].stars===3&&!r.ev&&r.dx.join()==='🌳'&&r.kids[0].nick==='AnnaRossi'&&r.kids[0].sp===19&&r.kids[0].lv===1)}
+ {const full=g("S.quiz=[demoQuiz()];S.kids=[K0('a','Aria',3,12,5,['h2'],{hat:'h2'})];S.teachers[0].walk=true;JSON.stringify([S.quiz[0].qs,S.kids,S.kits,S.teachers])"),v=g('sano')(JSON.parse(JSON.stringify(g("packOf('classe').o"))),true);
+ t('copia di una classe: identica all’originale',g('stab')(JSON.parse(full))===g('stab')([v.quiz[0].qs,v.kids,v.kits,v.teachers]))}
+ // invio e arrivo per email
+ await g("onSess({user:{id:'u1',email:'a@b.it',user_metadata:{}}})");g("S.view='quiz';render()");click('jsh',"[data-w='quiz']");dl().querySelector('#she').value='uno@x.it due@x.it a@b.it';press('Invia');await wait(80);
+ t('quiz mandato a due email insieme',srv.sent&&srv.sent.p_to.join()==='uno@x.it,due@x.it'&&srv.sent.p_data.quiz.length===1&&dl().textContent.includes('2 persone'));press('Chiudi');
+ srv.pack=J(srv.sent.p_data);srv.box={in:[{id:'s1',from:'collega@x.it',kind:'pack',title:'Quiz “<i>”',at:new Date().toISOString()}],out:[]};await g('run(async()=>{CL.inb=ok(await sb.rpc("accept_invites"))})');g('render()');const nq=g('S.quiz.length');
+ t('posta in arrivo visibile e innocua',document.querySelector('#inb').textContent.includes('collega@x.it')&&!document.querySelector('#inb i'));click('jshok');await wait(120);t('accettato: quiz aggiunto e posta vuota',g('S.quiz.length')===nq+1&&srv.done==='s1'&&!document.querySelector('#inb'));
+ g("DB.pub=true;CL.inb={in:[{id:'s2',from:'x',kind:'pack',title:'x',at:0}],out:[]};render()");t('posta nascosta quando guarda la classe',!document.querySelector('#inb'));g('DB.pub=false;CL.inb=null;render()');
+ g("S.view='classi';render()");{const own=document.querySelector("[data-a='cshare']")||(click('cup'),await wait(100),document.querySelector("[data-a='cshare']"));own.click();await wait(80);document.querySelector('#cie').value='c@x.it, d@x.it';click('cinv');await wait(80);t('invito a più email insieme',Array.isArray(srv.up)&&srv.up.map(x=>x.email).join()==='c@x.it,d@x.it'&&srv.up[0].role==='editor')}
+ {const {Passi,touching}=await import('/passi.js'),{sizeFor,scaleFor,bodyOf}=await import('/isola-misure.js'),M=await fetch('/modelli/animali.json').then(r=>r.json()),W=new Passi(),n=30,F=sizeFor(n);W.world(5.6*F,-3.2*F,[],1);W.rest=()=>0;const L=Array.from({length:n},(_,i)=>{const p={};W.add(p,bodyOf(Object.values(M)[i%20],scaleFor(n)));return p});let hit=0,go=0;for(let i=0;i<1800;i++){W.tick(1/30);if(i%15===0){go+=L.filter(p=>p.trip).length;for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if(touching(L[a],L[b]))hit++}}t('isola con 30 animali: camminano senza scontrarsi ('+hit+' contatti)',hit<=3&&go>300)}
+ await g('cloudOut()');
  // novità v10
  g("Object.assign(S,fix(mk()));S.kids=[K0('a','Aria',0,1,5,[],{}),K0('b','Bea',1,1,0,[],{})];S.view='isola';S.ged=true;S.drafts={};render()");
  document.querySelector('#gname').value='Festa';document.querySelector('#gtar').value='4';document.querySelector('#gkind').value='stelle';click('jgs');

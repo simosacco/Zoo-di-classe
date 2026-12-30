@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Zoo di classe ha cambiato indirizzo</title><link rel="icon" href="logo.png"><link rel="stylesheet" href="stile.css?v=11">
+</head><body><main id="app"><section class="card ctr" style="max-width:620px;margin:8vh auto 0"><div style="font-size:64px">🐾</div><h1 id="t" style="font-size:26px"></h1><div id="x" role="status"></div><div class="row" id="b" style="margin-top:14px"></div></section></main>
+<script>
+/* La stessa pagina fa i due lati del trasloco: sul vecchio indirizzo consegna, sul nuovo riceve. Si parlano solo tra loro. */
+const C={old:'https://simosacco.github.io',now:'https://zoodiclasse.pages.dev'},$=i=>document.getElementById(i),say=(t,x)=>{$('t').textContent=t;$('x').innerHTML=x};
+const btn=(t,f,p)=>{const e=document.createElement('button');e.className='b'+(p?' p':'');e.textContent=t;e.onclick=f;$('b').append(e)};
+const full=c=>['kids','quiz','ev','ann'].some(k=>(c.state&&c.state[k]||[]).length);
+if(location.origin===C.old){
+ let raw=null,L=[];try{raw=localStorage.getItem('zoo4');L=JSON.parse(raw).list.filter(full)}catch(e){}
+ if(!L.length)location.replace(C.now+'/');
+ else{
+  say('Il sito ha un nuovo indirizzo',`<p>Ora si trova su <b>zoodiclasse.pages.dev</b>.</p><p>In questo browser hai ${L.length===1?'una classe salvata':L.length+' classi salvate'}: portale con te con un tocco.</p>`);let w=null;
+  const done=()=>{try{localStorage.setItem('zooMoved','1')}catch(e){}};
+  btn('Porta le mie classi e continua',()=>{w=window.open(C.now+'/trasloco.html','zoo');if(!w)$('x').innerHTML='<p>Il browser ha bloccato la nuova scheda: permetti l’apertura e riprova.</p>'},1);
+  btn('Vai senza portarle',()=>{done();location.replace(C.now+'/')});
+  addEventListener('message',e=>{if(e.origin!==C.now||!w||e.source!==w)return;if(e.data==='pronto')w.postMessage({zoo4:raw},C.now);else if(e.data==='fatto'){done();$('b').textContent='';say('Fatto!','<p>Le tue classi sono nella nuova scheda. Puoi chiudere questa.</p>')}});
+ }
+}else if(window.opener&&location.origin===C.now){
+ say('Porto qui le tue classi…','<p>Un momento.</p>');
+ addEventListener('message',e=>{
+  if(e.origin!==C.old||e.source!==window.opener||!e.data||typeof e.data.zoo4!=='string')return;
+  try{
+   const n=JSON.parse(e.data.zoo4);if(!Array.isArray(n.list))throw 0;let a=null;try{a=JSON.parse(localStorage.getItem('zoo4')||'null')}catch(x){}
+   // Se qui c’è già qualcosa si aggiunge soltanto: niente viene sostituito.
+   if(!a||!Array.isArray(a.list)||!a.list.some(full))a=n;else n.list.filter(full).forEach(c=>{if(!a.list.some(x=>c.cid&&x.cid===c.cid))a.list.push({...c,id:a.list.some(x=>x.id===c.id)?'c'+Date.now()+a.list.length:c.id})});
+   localStorage.setItem('zoo4',JSON.stringify(a));window.opener.postMessage('fatto',C.old);location.replace('/');
+  }catch(x){say('Non ci sono riuscito','<p>Torna alla scheda di prima e riprova, oppure usa “Backup di tutta l’app” dal vecchio browser.</p>')}
+ });
+ window.opener.postMessage('pronto',C.old);
+}else location.replace('./');
+</script></body></html>

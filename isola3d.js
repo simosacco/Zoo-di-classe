@@ -1,6 +1,8 @@
 // L’isola in 3D: terreno, mare, cielo, decorazioni e animali che passeggiano.
 import * as T from './vendor/three-0.188.min.js';
 import { Kit, sph, cyl, makeDeco, hasDeco, makeHuman, tick } from './cosmetici3d.js';
+import { Passi } from './passi.js';
+import { sizeFor, scaleFor, bodyOf } from './isola-misure.js';
 const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos;
 const TEMA = {
   day: { sky: ['#4aa9f0', '#cdeeff'], sea: ['#4fc4e8', '#1b78bd'], g1: '#8fd45f', g2: '#5fb548', sand: '#f6dfa4', sun: '#fff1d0', si: 2.5, amb: 1.25, orb: '#ffe27a', leaf: 0 },
@@ -11,7 +13,6 @@ const TEMA = {
 };
 // F = quanto è grande l’isola (cresce con il numero di alunni), G = quanto crescono le altezze.
 let F = 1, G = 1;
-export const sizeFor = n => n <= 12 ? 1.1 : n <= 24 ? 1.3 : n <= 36 ? 1.5 : 1.7;
 const coast = a => 7.5 + .32 * sin(3 * a + 1) + .22 * sin(5 * a + 2) + .12 * sin(9 * a);
 const POND = [-3.1, -1.5, 1.25], HILLS = [[-3.4, -5.0, 1.5, 1.7], [3.6, -5.2, 1.25, 1.8], [.3, -5.9, .85, 1.5]];
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }, noise = (x, z) => sin(x * 1.1 + 1) * cos(z * 1.3) + .5 * sin(x * 2.3 + z * 1.7);
@@ -24,7 +25,7 @@ const col = h => new T.Color(h);
 function rnd(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647 }
 
 export class Island {
-  constructor(api) { this.a = api; this.s = new T.Scene(); this.cam = new T.PerspectiveCamera(36, 1.6, .5, 320); this.L = api.lights(this.s); this.L.d.castShadow = true; const h = this.L.d.shadow; h.mapSize.set(2048, 2048); Object.assign(h.camera, { left: -9.5, right: 9.5, top: 9.5, bottom: -9.5, near: 1, far: 40 }); h.bias = -.0004; h.normalBias = .03; h.radius = 4; this.w = new T.Group(); this.dg = new T.Group(); this.s.add(this.w, this.dg); this.P = new Map(); this.cv = document.createElement('canvas'); this.cv.className = 'isl'; this.cv.setAttribute('aria-hidden', 'true'); this.yaw = 0; this.z = 1; this.px = this.pz = 0; this.now = [0, 1, 0, 0]; this.pts = new Map(); this.q = 2; this.cool = 6; this.wait = 6; this.avg = .016; this.qt = 0; this.live = []; this.block = []; this.drag() }
+  constructor(api) { this.a = api; this.s = new T.Scene(); this.cam = new T.PerspectiveCamera(36, 1.6, .5, 320); this.L = api.lights(this.s); this.L.d.castShadow = true; const h = this.L.d.shadow; h.mapSize.set(2048, 2048); Object.assign(h.camera, { left: -9.5, right: 9.5, top: 9.5, bottom: -9.5, near: 1, far: 40 }); h.bias = -.0004; h.normalBias = .03; h.radius = 4; this.w = new T.Group(); this.dg = new T.Group(); this.s.add(this.w, this.dg); this.P = new Map(); this.cv = document.createElement('canvas'); this.cv.className = 'isl'; this.cv.setAttribute('aria-hidden', 'true'); this.yaw = 0; this.z = 1; this.px = this.pz = 0; this.now = [0, 1, 0, 0]; this.pts = new Map(); this.lv = this.a.level(); this.top = 3; this.avg = .017; this.qt = 0; this.fr = 0; this.acc = 0; this.tp = new Map(); const w = this.way = new Passi(); w.rest = p => this.rest(p); w.look = () => Math.random() < .7 ? this.yaw + (Math.random() - .5) * 1.8 : null; this.live = []; this.block = []; this.drag() }
   // Un dito gira l’isola (o la sposta, se è ingrandita), due dita ingrandiscono. In modalità LIM decide il docente cosa è permesso.
   drag() {
     const c = this.cv, P = this.pts, two = () => { const [a, b] = [...P.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }; let gap = 0, far = 0;
@@ -51,16 +52,18 @@ export class Island {
     this.on = true; this.still = 0; el.prepend(this.cv); this.el = el; this.btn = new Map([...el.querySelectorAll('.pt3')].map(b => [b.dataset.id, b])); this.lab = [...el.querySelectorAll('.tc3')];
     this.ctl = d.ctl || { zoom: true, rot: true }; if (!this.ctl.zoom && this.z > 1) { this.z = 1; this.px = this.pz = 0 } if (!this.ctl.rot) this.yaw = 0; this.touch();
     const go = { in: () => this.zoom(1.4), out: () => this.zoom(1 / 1.4), l: () => this.turn(-.35), r: () => this.turn(.35), home: () => this.home() }; el.querySelectorAll('[data-iz]').forEach(b => b.onclick = go[b.dataset.iz]);
-    const f = sizeFor(d.kids.length), key = d.th + f; if (this.key !== key) { this.P.forEach(p => { p.x *= f / F; p.z *= f / F; p.tx = null }); F = f; G = 1 + (f - 1) * .6; this.key = key; this.dsig = ''; this.world(d.th) }
+    const f = sizeFor(d.kids.length), key = d.th + f; if (this.key !== key) { this.rs = f / F; F = f; G = 1 + (f - 1) * .6; this.key = key; this.dsig = ''; this.world(d.th) }
     const sig = JSON.stringify([d.deco, d.teachers, key]); if (sig !== this.dsig) { this.dsig = sig; this.deco(d) }
-    this.ps = d.kids.length <= 12 ? 1.1 : d.kids.length <= 24 ? 1.12 : d.kids.length <= 36 ? 1.14 : 1.08; const ids = new Set(d.kids.map(k => k.id));
-    for (const [id, p] of this.P) if (!ids.has(id)) { p.pet && p.pet.dispose(); this.P.delete(id) }
+    const ps = scaleFor(d.kids.length); if (ps !== this.ps) { this.ps = ps; for (const p of this.P.values()) p.body = bodyOf(this.a.meta(p.sp), ps) } const ids = new Set(d.kids.map(k => k.id));
+    for (const [id, p] of this.P) if (!ids.has(id)) { p.pet && p.pet.dispose(); this.way.del(p); this.P.delete(id) }
     d.kids.forEach((k, i) => {
-      let p = this.P.get(k.id); if (!p) { const r = Math.sqrt((i + .5) / d.kids.length) * 5.4 * F, a = i * 2.39996; p = { x: r * cos(a), z: .7 * F + r * sin(a) * .85, dir: Math.random() * TAU, w: Math.random() * 5, tx: null, v: 0 }; this.free(p); this.P.set(k.id, p) }
-      p.k = k; if (!p.pet || p.sp !== k.sp) { p.sp = k.sp; this.a.makePet(k.sp, i * 1.7 + .3).then(q => { if (this.P.get(k.id) !== p || p.sp !== k.sp) return q.dispose(); if (p.pet) p.pet.dispose(); p.pet = q; this.a.dressPet(q, p.k); this.s.add(q.g); this.still = 0 }).catch(() => { p.sp = -1 }) } else this.a.dressPet(p.pet, k);
+      let p = this.P.get(k.id); if (!p) { p = {}; this.way.add(p, bodyOf(this.a.meta(k.sp), ps)); this.P.set(k.id, p) }
+      p.k = k; if (!p.pet || p.sp !== k.sp) { p.sp = k.sp; p.body = bodyOf(this.a.meta(k.sp), ps); this.a.makePet(k.sp, i * 1.7 + .3, this.lv < 2 ? '.mini' : '.lo').then(q => { if (this.P.get(k.id) !== p || p.sp !== k.sp) return q.dispose(); if (p.pet) p.pet.dispose(); p.pet = q; this.a.dressPet(q, p.k); this.s.add(q.g); this.still = 0 }).catch(() => { p.sp = -1 }) } else this.a.dressPet(p.pet, k);
     });
   }
-  play(id, e) { const p = this.P.get(id); if (p && p.pet) { p.tx = null; p.w = 4; p.face = 1; p.pet.mode = 'idle'; p.pet.play(e) } }
+  play(id, e) { const p = this.P.get(id); if (p && p.pet) { this.way.stop(p, 4, this.yaw); p.pet.mode = 'idle'; p.pet.play(e) } }
+  // Cosa fa chi ha finito la pausa: dorme, fa un salto di gioia o (0) va da un’altra parte.
+  rest(p) { if (p.man) return 0; if (!p.pet) return 1; const r = Math.random(); if (this.c.night && r < .55) { p.pet.mode = 'sleep'; return 14 + Math.random() * 20 } p.pet.mode = 'idle'; if (r > .9) { p.pet.play('happy'); return 3 } return 0 }
   clear(g) { g.traverse(o => { if (o.geometry) o.geometry.dispose() }); g.clear() }
   world(th) {
     const c = this.c = TEMA[th] || TEMA.day, W = this.w, R = rnd(77), mat = this.a.basic(); this.clear(W); this.flo = [];
@@ -98,33 +101,37 @@ k=mix(k,vec3(1.),clamp(f+smoothstep(.12,.0,d),0.,1.)*mix(.35,.9,n));k=mix(k,h,sm
     this.clear(this.dg); this.live = []; this.block = [[POND[0] * F, POND[1] * F, POND[2] * F + .35]]; const mat = this.a.basic(), put = (o, x, z, s, ry = 0) => { o.position.set(x, height(x, z) - .02, z); o.scale.setScalar(s); o.rotation.y = ry; this.dg.add(o) };
     const slot = i => { const a = [-1.57, -2.25, -.9, -2.8, -.35, 3.0, .12, -1.95, -1.2, 2.6, .55, -2.55, -.62, -3.0][i % 14], r = (i % 14 === 0 || i % 14 > 6 ? 4.35 : 5.45) - Math.floor(i / 14) * 1.3; return [(cos(a) * r + (i % 14 === 7 ? 1.0 : 0)) * F, (sin(a) * r * .92 + (i % 14 === 5 || i % 14 === 6 ? .3 : 0)) * F] };
     d.deco.slice(0, 28).forEach((e, i) => { const [x, z] = slot(i); this.block.push([x, z, .85 * G]); if (hasDeco(e)) { const o = makeDeco(e, mat); this.live.push(o); put(o, x, z, 1.18 * G, -x * .1 / F) } else { const k = new Kit().add(cyl(.05, .06, .7, 10), '#8a5a3a', { p: [0, .35, 0] }).add(cyl(.42, .42, .07, 28), '#fff3d9', { p: [0, .95, 0], r: [PI / 2, 0, 0] }).add(new T.TorusGeometry(.42, .045, 10, 32), '#c98a4a', { p: [0, .95, 0] }).done(mat), c = document.createElement('canvas'); c.width = c.height = 128; const x2 = c.getContext('2d'); x2.font = '92px sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(e, 64, 70); const m = new T.Mesh(new T.PlaneGeometry(.6, .6), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true })); m.position.set(0, .95, .05); k.add(m); put(k, x, z, 1.1 * G) } });
-    this.T = d.teachers.map((t, i) => { const o = makeHuman(t, mat), n = d.teachers.length, x = (i - (n - 1) / 2) * Math.min(2.6, 9 * F / n), z = 5.75 * F - Math.abs(x) * .22; put(o, x, z, 1); this.live.push(o); this.block.push([x, z, .6]); return { o, x, z } });
-  }
-  // Allontana un punto da laghetto, decorazioni e colline e lo tiene sull’isola.
-  free(p) { for (const [x, z, r] of this.block) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || .01; if (d < r) { p.x = x + dx / d * r; p.z = z + dz / d * r } } const r = Math.hypot(p.x, p.z); if (r > 5.6 * F) { p.x *= 5.6 * F / r; p.z *= 5.6 * F / r } if (p.z < -3.2 * F) p.z = -3.2 * F }
-  move(dt) {
-    const L = [...this.P.values()], night = this.c.night, face = Math.atan2(sin(this.yaw), cos(this.yaw));
-    for (const p of L) {
-      if (!p.pet) continue; let sp = 0; if (p.tx === null) { p.w -= dt; if (p.face) p.want = face; if (p.w <= 0) { p.face = 0; if (night && Math.random() < .55) { p.w = 14 + Math.random() * 20; p.pet.mode = 'sleep' } else if (Math.random() < .1) { p.w = 3; p.pet.play('happy') } else { p.pet.mode = 'idle'; const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 5.2 * F, q = { x: cos(a) * r, z: sin(a) * r }; this.free(q); p.tx = q.x; p.tz = q.z; p.tm = 12 * F } } }
-      else { p.pet.mode = 'idle'; const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); p.tm -= dt; if (d < .12 || p.tm < 0) { p.tx = null; p.w = 2 + Math.random() * 6 } else { p.want = Math.atan2(dx, dz); sp = 1 } }
-      if (p.want !== undefined) { let e = (p.want - p.dir + PI * 5) % TAU - PI; p.dir += e * Math.min(1, dt * 5); if (sp) sp *= Math.max(.15, 1 - Math.abs(e) * .5) } if (sp) { p.x += sin(p.dir) * sp * .85 * dt; p.z += cos(p.dir) * sp * .85 * dt } p.v = sp;
-    }
-    const m = 1.25 * this.ps; for (let i = 0; i < L.length; i++)for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz); if (d < m && d > 0) { const f = (m - d) * Math.min(.5, dt * 2.5) / d; a.x += dx * f; a.z += dz * f; b.x -= dx * f; b.z -= dz * f } } L.forEach(p => this.free(p));
+    this.T = d.teachers.map((t, i) => { const o = makeHuman(t, mat), n = d.teachers.length, x = (i - (n - 1) / 2) * Math.min(2.6, 9 * F / n), z = 5.75 * F - Math.abs(x) * .22; put(o, x, z, 1); this.live.push(o); const key = t.id || i; let p = this.tp.get(key); if (t.walk) { if (!p) { this.tp.set(key, p = { man: 1, speed: .7, x, z, dir: 0 }); this.way.add(p, { w: .42, a: 0, b: 0 }) } p.seen = d } else this.block.push([x, z, .6]); return { o, x, z, p: t.walk && p } });
+    for (const [k, p] of this.tp) if (p.seen !== d) { this.way.del(p); this.tp.delete(k) }
+    this.way.world(5.6 * F, -3.2 * F, this.block, this.rs); this.rs = 1; this.baked = false;
   }
   draw(t, dt) {
     const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; if (this.a.calm.matches) { if (this.still > 3 && this.still2 === [...this.P.values()].filter(p => p.pet).length) return; this.still++; this.still2 = [...this.P.values()].filter(p => p.pet).length; dt = 0; t = 1 }
-    // Qualità adattiva: scende sui computer lenti e risale da sola. I singoli scatti (caricamento, passaggio a schermo intero) non contano.
+    // Qualità adattiva: 3 massima … 0 leggera, −1 leggera a 30 immagini al secondo regolari (meglio di 40 irregolari).
+    // I singoli scatti (caricamento, schermo intero) non contano. Un livello che non regge non viene più riprovato.
     if (dt < .1 || this.lag) { this.avg = this.avg * .96 + Math.min(dt, .1) * .04; this.qt += dt } this.lag = dt >= .1;
-    if (this.qt > 3 && this.avg > .036 && this.q > 0) { this.q--; this.qt = 0; this.avg = .02; this.cool = this.wait = Math.min(300, this.wait * 4) } else if (this.q < 3 && this.qt > this.cool && this.avg < .021) { this.q++; this.qt = 0; this.cool = this.wait }
-    const r = this.a.dpr(), k = Math.min([.85, Math.min(r, 1), Math.min(r, 1.5), r < 1.5 ? 1.5 : r][this.q], Math.sqrt(6.6e6 / (W * H))), w = Math.round(W * k), h = Math.round(H * k); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h } if (this.L.d.castShadow !== this.q > 0) this.L.d.castShadow = this.q > 0;
-    this.move(dt); this.su.t.value = t; for (const o of this.live) tick(o, t); this.cl.forEach((o, i) => { o.position.x += dt * (.25 + i * .04); if (o.position.x > 44) o.position.x = -44 });
+    const set = l => { this.lv = l; this.qt = 0; this.avg = .017; this.baked = false; this.a.level(l) }, hz30 = v => Math.abs(v - .0333) < .0015;
+    if (this.qt > 1.5 && this.avg > .0215 && this.lv > -1) { this.a0 ??= this.avg; this.top = this.lv - 1; set(this.lv - 1) }
+    else if (this.lv === -1 && this.qt > 3 && hz30(this.avg) && hz30(this.a0 || 0)) { this.top = 2; this.a0 = 0; set(2); this.qt = -1e9 } // lo schermo stesso va a 30
+    else if (this.lv < this.top && this.qt > 8 && this.avg < .0185) set(this.lv + 1);
+    this.acc += dt; if (this.lv < 0 && this.acc < 1 / 34) return; dt = this.acc; this.acc = 0; const q = this.q = Math.max(0, this.lv), fr = ++this.fr;
+    const r = this.a.dpr(), k = Math.min([.85, Math.min(r, 1), Math.min(r, 1.5), r < 1.5 ? 1.5 : r][q], Math.sqrt(6.6e6 / (W * H))), w = Math.round(W * k), h = Math.round(H * k); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h }
+    this.way.tick(Math.min(dt, .1)); this.su.t.value = t; for (const o of this.live) tick(o, t); this.cl.forEach((o, i) => { o.position.x += dt * (.25 + i * .04); if (o.position.x > 44) o.position.x = -44 });
     if (this.fall) { const p = this.fp, c = this.c; for (let i = 0; i < p.length; i += 3) { if (c.night) { p[i] += sin(t * .7 + i) * dt * .4; p[i + 1] = .5 + (sin(t * .5 + i * 1.7) + 1) * .7; p[i + 2] += cos(t * .6 + i) * dt * .4 } else { p[i + 1] -= dt * (c.snow ? .8 : .45); p[i] += sin(t + i) * dt * .3; if (p[i + 1] < 0) p[i + 1] = 8 } } this.fall.geometry.attributes.position.needsUpdate = true }
-    (this.T || []).forEach((q, i) => { q.o.rotation.z = sin(t * 1.4 + i) * .025; q.o.position.y = height(q.x, q.z) - .02 + Math.abs(sin(t * 1.4 + i)) * .02 });
+    (this.T || []).forEach((q, i) => { const p = q.p, u = q.o.userData, b = t * 1.4 + i; if (p) { q.x = p.x; q.z = p.z; q.o.position.x = p.x; q.o.position.z = p.z; q.o.rotation.y = p.dir; u.mix = (u.mix || 0) + (p.v - (u.mix || 0)) * Math.min(1, dt * 7); u.ph = (u.ph || 0) + dt * 7.5 * u.mix } const m = u.mix || 0; q.o.rotation.z = sin(b) * .025 * (1 - m) + sin(u.ph || 0) * .05 * m; q.o.position.y = height(q.x, q.z) - .02 + Math.abs(sin(b)) * .02 * (1 - m) + Math.abs(cos(u.ph || 0)) * .035 * m });
     const asp = W / H, D = this.D = F * Math.max(16.6, Math.min(44, 27 / asp)), v = new T.Vector3(), c = this.cam, N = this.now, e = this.a.calm.matches ? 1 : Math.min(1, dt * 9); [this.yaw, this.z, this.px, this.pz].forEach((g, i) => N[i] += (g - N[i]) * e);
     const [yw, zz, px, pz] = N, d = D / zz, up = .34 + F * .11, ly = 1.2 * G / zz + .5 * (1 - 1 / zz); c.aspect = asp; c.position.set(px + sin(yw) * d, d * up + .4, pz + cos(yw) * d); c.lookAt(px, ly, pz); c.updateProjectionMatrix(); c.updateMatrixWorld();
     const scr = (x, y, z) => { v.set(x, y, z).project(c); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] };
-    for (const [id, p] of this.P) { if (!p.pet) continue; const g = p.pet.g, y = height(p.x, p.z), s = this.ps; g.position.set(p.x, y, p.z); g.rotation.y = p.dir; g.scale.setScalar(s); p.pet.update(t, dt, p.v); p.pet.shadow.visible = this.q === 0; const b = this.btn.get(id); if (b) { const [x0, y0] = scr(p.x, y + p.pet.M.tall * s, p.z), [x1, y1] = scr(p.x, y, p.z), h = Math.max(24, y1 - y0); b.style.transform = `translate(${((x0 + x1) / 2 - h * .45).toFixed(1)}px,${(y1 - h).toFixed(1)}px)`; b.style.width = h * .9 + 'px'; b.style.height = h + 'px'; b.style.zIndex = Math.round(y1) } }
+    let i = 0; for (const [id, p] of this.P) {
+      if (!p.pet) continue; i++; const g = p.pet.g, y = height(p.x, p.z), s = this.ps; g.position.set(p.x, y, p.z); g.rotation.y = p.dir; g.scale.setScalar(s); p.pet.lod(q); p.pet.shadow.visible = q === 0;
+      // Sui dispositivi lenti chi sta fermo respira un fotogramma sì e uno no: non si nota e il lavoro si dimezza.
+      if (q > 1 || p.trip || (i + fr) % 2) p.pet.update(t, q > 1 || p.trip ? dt : dt * 2, p.v);
+      // I pulsanti invisibili sopra gli animali seguono con calma; solo quello con il nome aperto va a ogni fotogramma.
+      const b = this.btn.get(id); if (b && (b.firstElementChild || (i + fr) % 8 === 0 || !b.style.height)) { const [x0, y0] = scr(p.x, y + p.pet.M.tall * s, p.z), [x1, y1] = scr(p.x, y, p.z), h = Math.round(Math.max(24, y1 - y0)); b.style.transform = `translate(${((x0 + x1) / 2 - h * .45).toFixed(1)}px,${(y1 - h).toFixed(1)}px)`; if (Math.abs(h - (b._h || 0)) > 2 || !b.style.height) { b._h = h; b.style.width = h * .9 + 'px'; b.style.height = h + 'px' } b.style.zIndex = Math.round(y1) }
+    }
     this.lab.forEach((b, i) => { const q = this.T[i]; if (q) { const [x, y] = scr(q.x, height(q.x, q.z), q.z); b.style.transform = `translate(-50%,0) translate(${x.toFixed(1)}px,${(y + 2).toFixed(1)}px)` } });
-    this.a.blit(this.cv, this.s, c);
+    // Ombre: a ogni fotogramma, uno sì e uno no, oppure (livello 0) solo quelle fisse, disegnate una volta.
+    if (q === 0 && !this.baked) { const hid = [...this.P.values()].map(p => p.pet && p.pet.g).concat(this.T.map(x => x.p && x.o)).filter(Boolean); hid.forEach(o => o.visible = false); this.a.shadows(false, true); this.a.blit(this.cv, this.s, c); hid.forEach(o => o.visible = true); this.baked = true }
+    this.a.shadows(q > 1, q === 1 && fr % 2 === 0); this.a.blit(this.cv, this.s, c);
   }
 }

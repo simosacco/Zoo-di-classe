@@ -10,5 +10,5 @@ window.ZOO_CONFIG = {
   // incollando in slot il numero dell’annuncio creato in AdSense.
   ads: { on: false, client: 'ca-pub-4185729878584687', slot: '' },
   // Pagina Buy Me a Coffee per abbonamenti e donazioni, es. 'https://buymeacoffee.com/nome'. Vuoto = “Presto disponibile”.
-  bmc: ''
+  bmc: 'https://buymeacoffee.com/pizzettopi'
 };

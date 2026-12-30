@@ -34,7 +34,7 @@ async function onSess(s){
  if(USER&&USER.id===u.id)return;
  const m=u.user_metadata||{};
  USER={id:u.id,email:String(u.email||'').toLowerCase(),name:m.full_name||m.name||u.email||'',pic:m.avatar_url||m.picture||''};
- await run(async()=>{ok(await sb.rpc('accept_invites'));{const r=await sb.rpc('my_support');CL.sup=r.error?null:r.data;CL.supOk=true}await pullUD();await pullAll();await pushAll()});
+ await run(async()=>{CL.inb=ok(await sb.rpc('accept_invites'));{const r=await sb.rpc('my_support');CL.sup=r.error?null:r.data;CL.supOk=true}await pullUD();await pullAll();await pushAll()});
  if(USER)liveOn(s.access_token);
  if(/[?&]code=/.test(location.search))history.replaceState({},'',location.pathname);
  render();
@@ -105,7 +105,7 @@ function softRender(n=0){clearTimeout(_sr);const a=document.activeElement;if(n<5
 let _wait=false;
 function cloudSync(){
  if(!USER||_wait)return;_wait=true;let ch=false;
- run(async()=>{_wait=false;ok(await sb.rpc('accept_invites'));ch=await pullAll();if(CL.shr){const o=JSON.stringify(CL.shr);await loadShare(CL.shr.id);ch=ch||o!==JSON.stringify(CL.shr)}if(STUV.includes(S.view)){const o=JSON.stringify(CL.stu);await loadStu();ch=ch||o!==JSON.stringify(CL.stu)}await pushAll()}).then(()=>{if(ch)softRender()});
+ run(async()=>{_wait=false;const ib=JSON.stringify(CL.inb);CL.inb=ok(await sb.rpc('accept_invites'));ch=await pullAll()||ib!==JSON.stringify(CL.inb);if(CL.shr){const o=JSON.stringify(CL.shr);await loadShare(CL.shr.id);ch=ch||o!==JSON.stringify(CL.shr)}if(STUV.includes(S.view)){const o=JSON.stringify(CL.stu);await loadStu();ch=ch||o!==JSON.stringify(CL.stu)}await pushAll()}).then(()=>{if(ch)softRender()});
 }
 // Rete di sicurezza se il tempo reale è bloccato (per esempio dalla rete della scuola).
 function cloudPoll(){if(!CL.busy&&!document.hidden)cloudSync()}
@@ -151,7 +151,7 @@ function cloudRow(c){
  h+=`<div class='card' style='margin:0 0 12px'><b>👥 Chi può vedere questa classe</b><div class='mu'>Responsabile: gestisce tutto e le persone. Può modificare: lavora sulla classe ma non gestisce le persone. Solo lettura: guarda senza modificare.</div>`;
  h+=S2.members.map(m=>`<div class='qrow'><span>${eh(m.email)} <span class='badge'>${RNAME[m.role]||m.role}</span></span>${own&&m.role!=='owner'?`<span class='row'><button class='b' data-a='crole' data-id='${c.id}' data-u='${m.user_id}' data-r='${m.role==='editor'?'viewer':'editor'}'>${m.role==='editor'?'Passa a sola lettura':'Passa a “può modificare”'}</button><button class='b' data-a='crm' data-id='${c.id}' data-u='${m.user_id}'>Rimuovi</button></span>`:''}</div>`).join('');
  h+=S2.invites.map(i=>`<div class='qrow'><span>${eh(i.email)} <span class='badge'>invitato · ${RNAME[i.role]||i.role}</span></span>${own?`<button class='b' data-a='cinvx' data-id='${c.id}' data-e='${eh(i.email)}'>Annulla invito</button>`:''}</div>`).join('');
- if(own)h+=`<div class='row' style='margin-top:10px'><input id='cie' type='email' aria-label='Email Google del docente' placeholder='Email Google del docente da invitare'>${sel('cir',[['editor','Può modificare'],['viewer','Solo lettura']],'editor')}<button class='b p' data-a='cinv' data-id='${c.id}'>Invita</button></div><div class='mu'>Il docente vedrà la classe appena accede al sito con quell’indirizzo Google.</div>`;
+ if(own)h+=`<div class='row' style='margin-top:10px'><input id='cie' inputmode='email' autocapitalize='off' spellcheck='false' aria-label='Email Google dei docenti' placeholder='Email Google di uno o più docenti'>${sel('cir',[['editor','Può modificare'],['viewer','Solo lettura']],'editor')}<button class='b p' data-a='cinv' data-id='${c.id}'>Invita</button></div><div class='mu'>Puoi scrivere più email insieme, separate da una virgola. Ognuno vedrà la classe appena accede al sito con quell’indirizzo Google.</div>`;
  return h+'</div>';
 }
 // Toglie classi da questo computer lasciando sempre almeno una classe aperta.
@@ -161,7 +161,7 @@ function dropLocal(test){
  if(!DB.list.some(c=>c.id===DB.cur))useClass(DB.list[0].id);
 }
 // Solo su questo dispositivo; si esce anche senza rete.
-async function cloudOut(){if(sb)liveOff();USER=null;CL.sup=null;_cu=null;CL.st='';CL.shr=CL.stu=null;clearTimeout(_cs);if(sb)await sb.auth.signOut({scope:'local'})}
+async function cloudOut(){if(sb)liveOff();USER=null;CL.sup=CL.inb=null;_cu=null;CL.st='';CL.shr=CL.stu=null;clearTimeout(_cs);if(sb)await sb.auth.signOut({scope:'local'})}
 function cloudAct(a,d){
  const ent=()=>DB.list.find(x=>x.id===d.id);
  if(a==='cgin'){if(!sb){note('Gli account non sono configurati');return false}sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}}).then(r=>{if(r.error)note(errTxt(r.error))});return false}
@@ -169,7 +169,7 @@ function cloudAct(a,d){
   const out=rm=>go(async()=>{let e=null;try{await pushAll()}catch(x){e=x}if(e&&rm)throw new Error('Non riesco a salvare online le ultime modifiche, quindi non tolgo nulla: '+errTxt(e));if(rm)dropLocal(x=>x.cid);await cloudOut()});
   dlg('Vuoi togliere le classi online da questo computer? Se lo usano altre persone è meglio di sì: le ritrovi al prossimo accesso.',[['Esci e toglile',()=>out(true)],['Esci e lasciale qui',()=>out(false)],['Annulla',NO,1]]);return false}
  else if(a==='cacc'){ask('Eliminare per sempre il tuo account e tutte le tue classi online? Non si può annullare.',()=>go(async()=>{ok(await sb.rpc('delete_account'));DB.list.forEach(e=>{if(e.cid){e.cid=null;e.role='owner';e.sig=''}});await cloudOut();S.toast='Account e dati online eliminati'}));return false}
- else if(a==='csync'){go(async()=>{ok(await sb.rpc('accept_invites'));await pullAll();await pushAll();S.toast='✓ Tutto sincronizzato'})}
+ else if(a==='csync'){go(async()=>{CL.inb=ok(await sb.rpc('accept_invites'));await pullAll();await pushAll();S.toast='✓ Tutto sincronizzato'})}
  else if(a==='cdel'&&ent().cid){
   const e=ent(),own=e.role==='owner';
   if(!USER)ask('Togliere questa classe dal computer? La copia online resta e torna quando accedi.',()=>{dropLocal(x=>x===e);render()});
@@ -178,8 +178,8 @@ function cloudAct(a,d){
   return false}
  else if(a==='cup'){go(async()=>{const e=ent(),r=await sb.rpc('create_class',{new_name:e.name,new_data:cData(e.state)});if(r.error)throw r.error;e.cid=r.data.id;e.rev=r.data.rev;e.role='owner';e.sig=cSig(e);CL.st='ok';S.toast='☁ Classe salvata nel cloud'})}
  else if(a==='cshare'){const e=ent();if(CL.shr&&CL.shr.id===e.cid)CL.shr=null;else go(async()=>{await loadShare(e.cid)})}
- else if(a==='cinv'){const e=ent(),em=String(($('#cie').value||'')).trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){note('Scrivi un indirizzo email valido');return false}
-  go(async()=>{const r=await sb.from('class_invites').upsert({class_id:e.cid,email:em,role:$('#cir').value,invited_by:USER.id});if(r.error)throw r.error;await loadShare(e.cid);S.toast='✉️ Invito creato per '+eh(em)})}
+ else if(a==='cinv'){const e=ent(),m=mails($('#cie').value),L=m.ok.filter(x=>x!==USER.email&&!CL.shr.members.some(y=>y.email===x));if(m.bad.length){note('Controlla questa email: '+m.bad.join(', '));return false}if(!L.length){note(m.ok.length?'Queste persone sono già nella classe':'Scrivi un indirizzo email valido');return false}if(L.length>30){note('Al massimo 30 persone per volta');return false}
+  const R=$('#cir').value;go(async()=>{const r=await sb.from('class_invites').upsert(L.map(x=>({class_id:e.cid,email:x,role:R,invited_by:USER.id})));if(r.error)throw r.error;await loadShare(e.cid);S.toast='✉️ '+(L.length===1?'Invito creato per '+eh(L[0]):'Inviti creati per '+L.length+' persone')+': avvisali di accedere al sito'})}
  else if(a==='crm'){const e=ent();ask('Rimuovere questa persona dalla classe?',()=>go(async()=>{const r=await sb.from('class_members').delete().eq('class_id',e.cid).eq('user_id',d.u);if(r.error)throw r.error;await loadShare(e.cid)}))}
  else if(a==='crole'){const e=ent();go(async()=>{const r=await sb.from('class_members').update({role:d.r}).eq('class_id',e.cid).eq('user_id',d.u);if(r.error)throw r.error;await loadShare(e.cid)})}
  else if(a==='cinvx'){const e=ent();go(async()=>{const r=await sb.from('class_invites').delete().eq('class_id',e.cid).eq('email',d.e);if(r.error)throw r.error;await loadShare(e.cid)})}

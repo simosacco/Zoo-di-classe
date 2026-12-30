@@ -26,5 +26,7 @@ Deno.serve(async (req: Request) => {
     method: "POST", headers: { ...head, prefer: "resolution=merge-duplicates" },
     body: JSON.stringify({ email, sub_id: String(d.id ?? ""), level: d.membership_level_name ?? null, status: off ? "canceled" : "active", until: end ? new Date(end * 1000).toISOString() : null, updated_at: when }),
   });
+  // Come scritto nella privacy: gli abbonamenti finiti da più di un anno si cancellano.
+  await fetch(base + "?status=eq.canceled&updated_at=lt." + new Date(Date.now() - 365 * 864e5).toISOString(), { method: "DELETE", headers: head });
   return new Response(r.ok ? "ok" : "riprova", { status: r.ok ? 200 : 500 });
 });

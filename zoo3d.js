@@ -70,7 +70,8 @@ export class Pet {
     const abs = { root: [0, 0, 0] }, root = new T.Bone(), L = []; this.abs = abs; this.B.root = root;
     for (const [b, , p] of this.M.bones) { abs[b] = p; this.B[b] = new T.Bone(); L.push(this.B[b]) }
     for (const [b, par, p] of this.M.bones) { const q = abs[par]; this.B[b].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); this.B[b].userData.p = this.B[b].position.clone(); this.B[par].add(this.B[b]) }
-    this.mesh = new T.SkinnedMesh(geo, this.mat); this.mesh.add(root); this.mesh.updateMatrixWorld(true); this.sk = new T.Skeleton(L); this.mesh.bind(this.sk); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.in.add(this.mesh);
+    this.mesh = new T.SkinnedMesh(geo, this.mat); this.mesh.add(root); this.mesh.updateMatrixWorld(true); this.sk = new T.Skeleton(L); this.mesh.bind(this.sk); { const up = this.sk.update.bind(this.sk); this.sk.update = () => { if (this.dirty) { this.dirty = false; up() } } } // chi non si è mosso non ricalcola le ossa
+     this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.in.add(this.mesh);
     const sh = new T.Mesh(new T.PlaneGeometry(1, 1), shadowMat()); sh.rotation.x = -PI / 2; sh.position.set(0, .008, (this.M.long[0] + this.M.long[1]) / 2); sh.scale.set(this.M.wide * 3, (this.M.long[1] - this.M.long[0]) * 1.4, 1); this.shadow = sh; this.g.add(sh);
   }
   wear(worn = {}, off = {}) {
@@ -95,7 +96,7 @@ export class Pet {
     if (n === this.an && hex === this.ahex) return; this.an = n; this.ahex = hex;
     if (this.ag) { this.ag.forEach(o => { o.removeFromParent(); o.material.dispose() }); this.ag = null } this.mat.userData.u.uAmt.value = 0; if (!n) return;
     const c = this.ac = new T.Color(hex), k = n / 40, G = this.ag = [], add = (o, p = this.in) => { p.add(o); G.push(o); return o };
-    const w = .07 + k * .13; this.sh = [.18, .36, .54, .77, 1].map((q, i) => { const m = new T.SkinnedMesh(this.mesh.geometry.skin, shell(w * q, i)); m.bind(this.sk, this.mesh.bindMatrix); m.frustumCulled = false; m.userData.a = [.62, .38, .28, .2, .13][i]; m.renderOrder = 1 + i; return add(m) });
+    const w = .07 + k * .13; this.sh = [.18, .36, .54, .77, 1].map((q, i) => { const m = new T.SkinnedMesh(this.mesh.geometry.skin, shell(w * q, i)); m.bind(this.sk, this.mesh.bindMatrix); m.frustumCulled = false; m.userData.a = [.62, .38, .28, .2, .13][i]; m.renderOrder = 1 + i; return add(m) }); this.layers();
     // Livelli più alti: anello a terra (6), scintille (12), battito (15), orbite di luce (25), colori che scorrono (30).
     this.ring = n >= 6 && add(new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: ringTex(), color: c, transparent: true, opacity: .75, depthWrite: false })), this.g);
     if (this.ring) { this.ring.rotation.x = -PI / 2; this.ring.position.set(0, .014, this.shadow.position.z); this.ring.scale.setScalar(Math.max(this.M.wide * 2, this.M.long[1] - this.M.long[0]) * 1.35) }
@@ -103,10 +104,13 @@ export class Pet {
     if (np) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(np * 3), 3)); this.pt = add(new T.Points(g, new T.PointsMaterial({ map: n >= 12 ? starTex() : glowTex(), color: c.clone().lerp(new T.Color('#fff'), .1), size: n >= 12 ? .2 : .13, transparent: true, depthWrite: false })), this.g); this.pt.frustumCulled = false; this.pt.renderOrder = 9 }
     this.orb = n >= 25 ? [0, 1].map(i => { const m = add(new T.Mesh(new T.TorusGeometry(1, .011, 8, 60, PI * .8), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .9 })), this.g); m.scale.setScalar(this.M.wide * 1.3 + .08); m.renderOrder = 8; return m }) : null;
   }
+  // Dettaglio sull’isola, da 0 (dispositivi lenti) a 3. L’alone usa sempre il modello leggero, il corpo solo sotto il 2.
+  async lod(k) { if (k === this.k) return; this.k = k; const m = await loadGeo(this.n + '.mini'), g = k < 2 ? m : await loadGeo(this.n + '.lo'); if (this.k !== k) return; this.mesh.geometry = g; this.skin = m.skin; this.layers() }
+  layers() { const on = [[3], [1, 3, 4], [1, 3, 4], [0, 1, 2, 3, 4]][this.k ?? 3]; if (this.sh && this.an) this.sh.forEach((m, i) => { if (this.skin) m.geometry = this.skin; m.visible = on.includes(i) }); if (this.an && this.pt) this.pt.visible = this.k !== 0 }
   play(e) { this.ev = this.t || 0; this.evn = e }
   // speed 0–1 = quanto cammina. Tutte le animazioni sono calcolate qui, così si fondono senza scatti.
   update(t, dt, speed = 0) {
-    const B = this.B, M = this.M, s = this.seed, g = M.gait, set = (b, x = 0, y = 0, z = 0) => B[b] && B[b].rotation.set(x, y, z); this.t = t;
+    const B = this.B, M = this.M, s = this.seed, g = M.gait, set = (b, x = 0, y = 0, z = 0) => B[b] && B[b].rotation.set(x, y, z); this.t = t; this.dirty = true;
     const w = this.mix = ease(this.mix, speed, Math.min(1, dt * 7)), rate = { quad: 9.5, bip: 9, waddle: 9, hop: 7.5, slide: 6 }[g]; this.ph += dt * rate * Math.max(.0, w); const p = this.ph;
     const sl = this.slp = ease(this.slp, this.mode === 'sleep' ? 1 : 0, Math.min(1, dt * 3)), br = sin(t * (2.1 - sl) + s), look = (sin(t * .43 + s * 3) + sin(t * .71 + s)) * .5;
     let y = 0, rx = 0, rz = 0, sy = 1 + br * .012, hx = br * .022, hy = look * .3 * (1 - w) * (1 - sl), hz = sin(t * .5 + s * 2) * .05 * (1 - sl), spin = 0;
@@ -140,8 +144,8 @@ export class Pet {
   }
   dispose() { this.g.removeFromParent(); this.aura(0); this.wear({}); this.sk.dispose(); this.mat.dispose(); this.shadow.geometry.dispose() }
 }
-// hi = modello dettagliato, solo per l’animale grande dell’armadio.
-export const makePet = async (sp, seed, hi) => { const n = SPN[sp] || SPN[0]; return new Pet(n, await loadGeo(hi ? n : n + '.lo'), seed) };
+// kind: '' dettagliato (solo l’animale grande dell’armadio), '.lo' normale, '.mini' leggero.
+export const makePet = async (sp, seed, kind = '.lo') => { const n = SPN[sp] || SPN[0]; return new Pet(n, await loadGeo(n + kind), seed) };
 // Il personaggio del docente nelle anteprime: si comporta come un animale fermo.
 class Hum { constructor(look) { this.g = new T.Group(); this.o = makeHuman(look, basic()); this.g.add(this.o); this.M = { tall: 1.5, wide: .42, long: [-.3, .4] }; this.worn = look.look && look.look.w || {}; this.an = 0; this.ev = -9 } play() { this.ev = this.t || 0 } update(t) { this.t = t; tick(this.o, t); const e = (t - this.ev) / .9; this.o.position.y = Math.abs(sin(t * 1.4)) * .02 + (e >= 0 && e < 1 ? sin(e * PI) * .25 : 0); this.o.rotation.z = sin(t * 1.4) * .025 } dispose() { this.g.removeFromParent(); this.o.traverse(x => x.geometry && x.geometry.dispose()) } }
 export const dressPet = (p, d) => { p.wear(d.worn, d.off); p.aura(d.n || 0, d.n ? MET[d.n - 1][1] : '') };
@@ -161,6 +165,9 @@ function init() {
   const pm = new T.PMREMGenerator(R); ENV = pm.fromScene(s, .03).texture; pm.dispose();
 }
 
+// Qualità dell’isola: si ricorda per la prossima visita; la prima volta parte prudente su telefoni e computer piccoli.
+function level(v) { try { if (v !== undefined) localStorage.setItem('zooq', v); else { const s = localStorage.getItem('zooq'); if (s !== null && +s >= -1 && +s <= 3) return +s } } catch (e) { } return v ?? (navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4 || matchMedia('(pointer:coarse)').matches ? 1 : 2) }
+
 /* ---------- miniature nelle pagine ---------- */
 const TH3 = new Map(), ICO = new Map(); let sc, cam, cap = 60, ptr = 0, last = 0, isl = null, IO;
 function frame(e, asp) {
@@ -169,12 +176,13 @@ function frame(e, asp) {
   cam.aspect = asp; cam.position.set(cx, top * .5 + d * .14, d); cam.lookAt(cx, top * .5 - .03, 0); cam.updateProjectionMatrix();
 }
 function draw(e, t) {
-  const dt = Math.min(.1, t - (e.t || t)); e.t = t; if (!e.pet) return; e.pet.update(t, dt, e.walk ? 1 : 0); sc.add(e.pet.g); frame(e, e.cv.width / e.cv.height); blit(e.cv, sc, cam); sc.remove(e.pet.g); e.done = true;
+  // Ogni animale ha il suo orologio, che avanza solo quando viene disegnato: riprende da dov’era, senza salti.
+  const dt = Math.min(.05, t - (e.t || t)); e.t = t; e.ck = (e.ck ?? t) + dt; if (!e.pet) return; e.pet.update(e.ck, dt, e.walk ? 1 : 0); sc.add(e.pet.g); frame(e, e.cv.width / e.cv.height); blit(e.cv, sc, cam); sc.remove(e.pet.g); e.done = true;
 }
 async function sync(e, d) {
   const sig = JSON.stringify(d); if (sig === e.sig) return; e.sig = sig; e.d = d;
   if (d.hum) { if (e.pet) e.pet.dispose(); e.pet = new Hum(d.hum); if (e.el && e.cv.parentNode !== e.el) e.el.replaceChildren(e.cv); return draw(e, now()) }
-  if (!e.pet || e.pet.n !== SPN[d.sp]) { const want = d.sp; let p; try { p = await makePet(want, e.seed, e.hi) } catch (x) { e.sig = ''; return } if (e.d.sp !== want) return p.dispose(); if (e.pet) e.pet.dispose(); e.pet = p }
+  if (!e.pet || e.pet.n !== SPN[d.sp]) { const want = d.sp; let p; try { p = await makePet(want, e.seed, e.hi ? '' : '.lo') } catch (x) { e.sig = ''; return } if (e.d.sp !== want) return p.dispose(); if (e.pet) e.pet.dispose(); e.pet = p }
   dressPet(e.pet, e.d); if (e.el && e.cv.parentNode !== e.el) e.el.replaceChildren(e.cv); draw(e, now());
 }
 const now = () => performance.now() / 1000, hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 100 };
@@ -187,7 +195,7 @@ function mount(root = document) {
     e.el = el; if (e.pet && e.done) el.replaceChildren(e.cv); sync(e, d); if (e.pet && !e.done) { el.replaceChildren(e.cv); draw(e, now()) } if (el.dataset.pop && e.pet && e.popd !== el.dataset.pop) { e.popd = el.dataset.pop; e.pet.play('happy') }
   }
   for (const el of root.querySelectorAll('[data-i3]')) icon(el);
-  const is = root.querySelector('[data-isola]'); if (is) { isl ||= new Island({ makePet, dressPet, blit, basic, lights, dpr, calm: CALM }); isl.mount(is, Z.isola()) } else if (isl) isl.off();
+  const is = root.querySelector('[data-isola]'); if (is) { isl ||= new Island({ makePet, dressPet, blit, basic, lights, dpr, level, calm: CALM, meta: sp => META[SPN[sp] || SPN[0]], shadows: (auto, once) => { R.shadowMap.autoUpdate = auto; R.shadowMap.needsUpdate = once } }); isl.mount(is, Z.isola()) } else if (isl) isl.off();
   if (TH3.size > 150) for (const [k, e] of TH3) if (!e.cv.isConnected) { IO.unobserve(e.cv); e.pet && e.pet.dispose(); TH3.delete(k) }
 }
 function spinnable(e) { let x0 = null; e.yaw = .42; e.cv.style.touchAction = 'pan-y'; e.cv.style.cursor = 'grab'; e.cv.onpointerdown = v => { x0 = v.clientX; e.cv.setPointerCapture(v.pointerId) }; e.cv.onpointermove = v => { if (x0 !== null) { e.yaw += (v.clientX - x0) * .012; x0 = v.clientX; if (CALM.matches) draw(e, now()) } }; e.cv.onpointerup = e.cv.onpointercancel = () => x0 = null }
@@ -200,17 +208,18 @@ function icon(el) {
   }
   const i = new Image(px, px); i.src = u; i.alt = ''; i.draggable = false; el.replaceChildren(i);
 }
-let slow = 0;
+let slow = 0, turn = 0;
 function loop(ms) {
   requestAnimationFrame(loop); if (!Z.ok || document.hidden) return; const t = ms / 1000, dt = Math.min(.2, t - last); last = t;
   if (isl && isl.on) { try { isl.draw(t, dt) } catch (e) { Z.ok = false; console.error(e); dispatchEvent(new Event('zoo3d')) } return }
   const L = []; for (const e of TH3.values()) if (e.vis && e.pet && e.cv.isConnected) L.push(e); if (!L.length) return;
   if (CALM.matches) { L.forEach(e => { if (!e.done) draw(e, 1) }); return }
-  // Se il computer è lento disegna meno animali per fotogramma, a turno.
-  slow = slow * .9 + dt * .1; if (slow > .04) cap = Math.max(1, cap * .93); else if (slow < .024) cap = Math.min(60, cap + .3);
-  for (let i = 0, n = Math.min(L.length, Math.ceil(cap)); i < n; i++)draw(L[ptr++ % L.length], t);
+  // Se il computer è lento ne muove pochi per volta ma fluidi, dando il cambio ogni 4 secondi; gli altri restano in posa.
+  slow = slow * .9 + dt * .1; if (slow > .036) cap = Math.max(1, cap * .93); else if (slow < .024) cap = Math.min(60, cap + .3);
+  const n = Math.min(L.length, Math.floor(cap)); for (const e of L) if (!e.done) draw(e, t); if (n < L.length && t - turn > 4) { ptr += n; turn = t }
+  for (let i = 0; i < n; i++) draw(L[(n < L.length ? ptr + i : i) % L.length], t); for (const e of L) if (e.pet.t - e.pet.ev < 1.6 && e.t !== t) draw(e, t); // chi sta facendo un gesto lo finisce
 }
-export const Z = window.Z3 = { ok: false, look: lookOf, get: () => null, isola: () => null, mount, geo: loadGeo, play: (id, e = 'happy') => { for (const [k, x] of TH3) if (k.endsWith(id) && x.pet) x.pet.play(e); if (isl) isl.play(id, e) }, walk: (key, v) => { const e = TH3.get(key); if (e) e.walk = v }, stats: () => ({ cap, slow, n: TH3.size, tris: R.info.render.triangles, isl: isl && isl.q, px: isl && [isl.cv.width, isl.cv.height], I: isl }) };
+export const Z = window.Z3 = { ok: false, look: lookOf, get: () => null, isola: () => null, mount, geo: loadGeo, play: (id, e = 'happy') => { for (const [k, x] of TH3) if (k.endsWith(id) && x.pet) x.pet.play(e); if (isl) isl.play(id, e) }, walk: (key, v) => { const e = TH3.get(key); if (e) e.walk = v }, stats: () => ({ cap, slow, n: TH3.size, tris: R.info.render.triangles, isl: isl && isl.lv, px: isl && [isl.cv.width, isl.cv.height], I: isl }) };
 try {
   init(); sc = new T.Scene(); lights(sc); cam = new T.PerspectiveCamera(24, 1, .05, 200);
   IO = new IntersectionObserver(l => l.forEach(x => x.target.e3.vis = x.isIntersecting), { rootMargin: '80px' });

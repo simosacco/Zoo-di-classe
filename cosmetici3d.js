@@ -158,7 +158,10 @@ function human(L) {
     if (st === 4) for (let i = 0; i < 26; i++) { const y = 1 - i / 25 * 1.05, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4; if (Math.cos(a) * r > .55 && y < .75) continue; k.add(sph(.125, 12, 9), hair, { p: [Math.sin(a) * r * .38, 1.16 + y * .36, Math.cos(a) * r * .36 - .05], ...H }) } // ricci
     if (st === 5) k.add(sph(.1, 14, 10), hair, { p: [0, 1.32, -.4], ...H }).add(sph(.13, 14, 12), hair, { p: [0, 1.08, -.5], s: [.8, 1.7, .8], r: [.25, 0, 0], ...H }); // coda
     for (const s of [1, -1]) {
-      k.add(sph(.045, 14, 10), '#231815', { p: [s * .14, 1.12, .34], s: [.9, 1.25, .6], g: 1 }).add(sph(.014, 8, 6), '#fff', { p: [s * .13, 1.145, .372], g: .6 }).add(sph(.05, 10, 8), new T.Color(sk).lerp(new T.Color('#ff6f78'), .38), { p: [s * .22, 1.03, .3], s: [1.1, .65, .4], g: 0 }).add(cyl(.065, .075, .26, 14), tr, { p: [s * .11, .16, 0] }).add(sph(.095, 14, 10), '#5b3218', { p: [s * .115, .055, .05], s: [1, .6, 1.4], g: .4 }).add(tube([[s * .18, .7, 0], [s * .31, .55, .05], [s * .33, .4, .12]], .062, 12), c, { g: .1 }).add(sph(.065, 12, 10), sk, { p: [s * .33, .37, .14], g: .1 });
+      k.add(sph(.045, 14, 10), '#231815', { p: [s * .14, 1.12, .34], s: [.9, 1.25, .6], g: 1 }).add(sph(.014, 8, 6), '#fff', { p: [s * .13, 1.145, .372], g: .6 }).add(sph(.05, 10, 8), new T.Color(sk).lerp(new T.Color('#ff6f78'), .38), { p: [s * .22, 1.03, .3], s: [1.1, .65, .4], g: 0 });
+      // Gambe e braccia separate: si muovono quando il maestro cammina (ph = passo, mix = quanto cammina).
+      const swing = a => q => { const h = q.parent.userData; q.rotation.x = Math.sin(h.ph || 0) * (h.mix || 0) * a * s };
+      (k.flies ||= []).push([new Kit().add(cyl(.065, .075, .26, 14), tr, { p: [0, -.12, 0] }).add(sph(.095, 14, 10), '#5b3218', { p: [s * .005, -.225, .05], s: [1, .6, 1.4], g: .4 }), [s * .11, .28, 0], swing(.75)], [new Kit().add(tube([[0, 0, 0], [s * .13, -.15, .05], [s * .15, -.3, .12]], .062, 12), c, { g: .1 }).add(sph(.065, 12, 10), sk, { p: [s * .15, -.33, .14], g: .1 }), [s * .18, .7, 0], swing(-.6)]);
       if (st === 6) k.add(sph(.07, 12, 10), sk, { p: [s * .385, 1.1, 0], s: [.5, 1, .8], g: .1 });
       if (st === 1) k.add(sph(.15, 16, 12), hair, { p: [s * .33, .95, -.08], s: [.75, 1.5, .8], ...H });
       if (st === 2) k.add(sph(.12, 14, 10), hair, { p: [s * .32, 1.33, -.08], ...H });

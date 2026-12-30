@@ -42,7 +42,7 @@ const TOUR=[
 {v:'isola',s:'#goalc',t:'Il traguardo della classe',x:'È un obiettivo da raggiungere tutti insieme, per esempio cento stelle per una festa. Scegli tu nome, simbolo, quantità e sorpresa finale. Nessuno vede chi ha contribuito di più o di meno.'},
 {v:'isola',s:'#goalc',t:'Creare il traguardo',x:'Scrivi il nome, scegli come si riempie e quanto serve. Può riempirsi da solo con le stelle o con i compiti, oppure lo fai avanzare tu. Alla fine compare il pulsante “Festeggia e chiudi”.',p:()=>S.ged=true},
 {v:'isola',s:'#decc',t:'Le decorazioni',x:'Tocca un disegno per mettere sull’isola un albero, una fontana, una giostra. Toccalo di nuovo per toglierlo.'},
-{v:'isola',s:'#teac',t:'Il tuo personaggio',x:'Anche tu puoi stare sull’isola. Scrivi il nome, scegli un personaggio e premi “Aggiungi maestro”. Con “Visibile” lo mostri o lo nascondi.'},
+{v:'isola',s:'#teac',t:'Il tuo personaggio',x:'Anche tu puoi stare sull’isola. Scrivi il nome, scegli un personaggio e premi “Aggiungi maestro”. Con “Visibile” lo mostri o lo nascondi; con “Cammina” passeggia tra gli animali, con “Sta ferma” resta al suo posto.'},
 {v:'isola',s:'#lookc',t:'Personalizzare il personaggio',x:'Con “Personalizza” scegli pelle, capelli, barba e colori dei vestiti, e gli fai indossare tutti gli accessori che vuoi. Per te sono gratis.',p:()=>S.me='t0'},
 {v:'isola',s:'#annc',t:'Gli annunci',x:'Un annuncio è un cartello grande sopra l’isola, per esempio “Venerdì gita!”. Scrivi titolo e testo, poi premi “Crea annuncio”. “Nascondi” lo toglie.'},
 {v:'isola',s:'#evec',t:'Gli eventi',x:'Un evento cambia l’isola: notte, neve, tramonto o primavera. Può anche regalare stelle o un oggetto speciale. Scegli tu quando consegnare il regalo.'},
@@ -55,11 +55,13 @@ const TOUR=[
 {v:'quiz',s:"[data-a='qplay']",t:'Giocare',x:'“Gioca” avvia il quiz a schermo. Alla fine il premio arriva da solo a chi hai deciso.'},
 {v:'quiz',s:'.card:has(#qt)',t:'Titolo, modalità e premio',x:'Quando crei un quiz scrivi il titolo, scegli se risponde tutta la classe insieme o se segni tu chi ha risposto bene, e decidi il premio.',p:()=>{S.qe=JSON.parse(JSON.stringify(S.quiz[0]));S.qe.t='mc';S.qe.dq=null}},
 {v:'quiz',s:'.card:has(#qty)',t:'Aggiungere le domande',x:'Scegli il tipo di domanda, scrivila, scrivi le risposte e premi “Aggiungi domanda”. Ci sono dieci tipi, anche con immagini. Alla fine premi “Salva”.',p:()=>{S.qe=JSON.parse(JSON.stringify(S.quiz[0]));S.qe.t='mc';S.qe.dq=null}},
+{v:'quiz',s:'#iac',t:'Un quiz scritto dalla IA',x:'Scrivi l’argomento, copia la richiesta già pronta e incollala nella IA che usi di solito. Poi riporta qui la risposta: il sito la trasforma in un quiz e ti avvisa se qualche domanda non va bene. Leggila sempre prima di salvare.',p:()=>S.ia={k:'cls'}},
 {v:'quiz',s:'#app .card',t:'Durante il quiz',x:'La domanda si vede in grande. I bambini rispondono a voce o alla lavagna, qualcuno tocca la risposta e il sito dice se è giusta.',p:()=>{S.play={id:'zt',i:0,ok:0,ph:'ask',gift:null,right:[],q:[],who:null,cnt:{},sel:[]};initQ(S.play,S.quiz[0].qs[0])}},
 {c:'I compiti',v:'compiti',s:'#app .card',t:'I compiti',x:'I compiti sono diversi dai quiz in classe: ogni alunno li fa da solo, sul suo dispositivo, entrando con la sua tessera.'},
 {v:'compiti',s:'#newasg',t:'Un questionario',x:'Scegli un questionario, il premio e quante risposte giuste servono, poi premi “Assegna”. Il sito corregge da solo. Con “Nuovo questionario” ne scrivi uno.'},
 {v:'compiti',s:'#newasg',t:'Un video',x:'Incolla il link di un video di YouTube e premi “Controlla il video”. L’alunno può fermarlo e tornare indietro, ma non andare avanti: il compito è fatto solo quando l’ha visto tutto.',p:()=>S.ct='video'},
 {v:'compiti',s:'#newasg',t:'Un’attività',x:'È qualcosa da fare senza schermo, come leggere una pagina o fare un disegno. L’alunno segna “Ho finito”; tu controlli e poi gli dai le stelle.',p:()=>S.ct='attivita'},
+{v:'compiti',s:'#iac',t:'Compiti con l’aiuto della IA',x:'Anche qui puoi farti aiutare dalla IA che preferisci: per un questionario, per trovare un video o per inventare un’attività.'},
 {v:'compiti',s:'.asg',t:'Chi ha finito',x:'Per ogni compito vedi chi lo ha consegnato e com’è andato. “Fai rifare” cancella il risultato e permette di riprovare. “Chiudi il compito” lo toglie a tutti.'},
 {v:'riepilogo',s:'#app .card',t:'Il riepilogo',x:'Qui vedi com’è andata nell’ultima settimana, nell’ultimo mese o negli ultimi quattro mesi. Questa pagina la vedi solo tu.'},
 {v:'riepilogo',s:'#rph',t:'Le domande più difficili',x:'Sono le domande sbagliate da più alunni: ti dicono quale argomento conviene riprendere in classe.'},
@@ -73,7 +75,8 @@ const TOUR=[
 {c:'Classi e account',v:'classi',s:'#app .card',t:'Il tuo account',x:'Puoi usare il sito senza account: i dati restano su questo computer. Se accedi con Google le classi si salvano online e le ritrovi su ogni dispositivo.'},
 {v:'classi',s:'#app .card:nth-of-type(2)',t:'Le tue classi',x:'Qui crei, apri, rinomini, duplichi o elimini le classi. Quando una classe è online compare il pulsante “Condivisione”, per lavorarci insieme ad altri docenti: le modifiche si vedono subito.'},
 {v:'classi',s:".card:has([data-a='ckm'])",t:'Kit uguali o diversi',x:'Decidi se i kit premio sono gli stessi in tutte le classi o diversi per ognuna.'},
-{v:'classi',s:".card:has([data-a='cexp'])",t:'Esportare, importare, salvare una copia',x:'Puoi mandare a un collega i tuoi quiz o i tuoi kit con un codice. “Backup di tutta l’app” salva una copia di tutto: fallo ogni tanto, se non usi l’account.'},
+{v:'classi',s:'#expc',t:'Mandare una copia ai colleghi',x:'Scegli cosa mandare e scrivi l’email Google di uno o più colleghi: lo trovano sul sito, pronto da accettare. Vanno bene anche un codice o un file. Accanto a ogni quiz e a ogni kit c’è il pulsante 📤 per mandare solo quello.'},
+{v:'classi',s:"[data-a='bk']",t:'Salvare una copia di tutto',x:'“Backup di tutta l’app” scarica un file con tutte le tue classi: fallo ogni tanto, se non usi l’account.'},
 {v:'classi',s:".card:has([data-a='cpin'])",t:'Il PIN',x:'Il PIN è un numero di 4 cifre che scegli tu. Serve a togliere il blocco dopo aver mostrato lo schermo ai bambini.'},
 {c:'Davanti ai bambini',v:'classe',s:'#lk',t:'Mostra alla classe',x:'Prima di proiettare premi il lucchetto: spariscono livelli, stelle e tutti i tuoi comandi. Per tornare ai comandi premi “Sblocca” e scrivi il PIN.'},
 {v:'classe',s:'#snd',t:'Musica e suoni',x:'La nota musicale apre quattro canzoncine che si ripetono, il volume e i versi degli animali. La musica parte solo quando la scegli.'},
@@ -96,7 +99,7 @@ function tourKey(k){if(k==='x')tourOff();else if(k==='s'){TO.say=!TO.say;tourGo(
 document.addEventListener('keydown',e=>{if(!TO||e.target.matches('select'))return;const k={ArrowRight:'+',ArrowLeft:'-',Escape:'x'}[e.key];if(k){e.preventDefault();tourKey(k)}});
 function tourGo(i){
  const t=TOUR[i],n=TOUR.length,caps=TOUR.map((x,j)=>[j,x.c]).filter((x,j)=>!j||TOUR[j-1].c!==x[1]),cap=caps.filter(x=>x[0]<=i).pop();TO.i=i;
- Object.assign(S,{selmode:false,msel:[],hist:false,sh:false,qe:null,play:null,me:null,ged:false,ct:'quiz',vm:'full',sel:null});catS().ed=false;S.drafts={};S.view=t.v;if(t.p)t.p();
+ Object.assign(S,{selmode:false,msel:[],hist:false,sh:false,qe:null,ia:null,play:null,me:null,ged:false,ct:'quiz',vm:'full',sel:null});catS().ed=false;S.drafts={};S.view=t.v;if(t.p)t.p();
  if(S.qe&&!S.qe.dq)S.qe.dq={img:null,oi:[null,null,null,null],rect:null,c1:null};render();
  $('#tour').innerHTML=`<div class='top' style='gap:8px'><span class='mu'>Passo ${i+1} di ${n}</span><button class='b' data-t='x'>✕ Chiudi la guida</button></div><div class='pg' style='margin:8px 0'><i style='width:${(i+1)/n*100}%'></i></div><div aria-live='polite'><h2>${t.t}</h2><p>${t.x}</p></div><div class='nav'><button class='b' data-t='-' ${i?'':'disabled'}>← Indietro</button><button class='b p' data-t='+'>${i===n-1?'Fine':'Avanti →'}</button></div><div class='row'><select id='tcap' aria-label='Vai a un argomento'>${caps.map(c=>`<option value='${c[0]}' ${c===cap?'selected':''}>${c[1]}</option>`).join('')}</select>${window.speechSynthesis?`<button class='b' data-t='s' aria-pressed='${TO.say}'>${TO.say?'🔊 Lettura accesa':'🔈 Leggi ad alta voce'}</button>`:''}</div>`;
  $('#tour').scrollTop=0;$("#tour [data-t='+']").focus({preventScroll:true});
