@@ -406,7 +406,7 @@ const POSN={},CALM=matchMedia('(prefers-reduced-motion:reduce)');let _lt=0,WAY=n
 // Isola senza 3D: gli stessi cammini dell’isola vera (passi.js), su un cerchio di raggio 5 visto in prospettiva.
 const walkers=()=>S.kids.concat(S.teachers.filter(t=>t.show&&t.walk));
 function walkInit(){
- if(WAY===null&&!D3()){WAY=0;import('./passi.js?v=17').then(m=>{WAY=new m.Passi();WAY.world(5,-9,[])}).catch(()=>{})}
+ if(WAY===null&&!D3()){WAY=0;import('./passi.js?v=18').then(m=>{WAY=new m.Passi();WAY.world(5,-9,[])}).catch(()=>{})}
  const L=walkers(),n=Math.max(1,L.length);L.forEach((k,i)=>{if(!POSN[k.id]){const r=Math.sqrt((i+.5)/n),a=i*2.39996;POSN[k.id]={x:.5+.38*r*Math.cos(a),y:.64+.19*r*Math.sin(a)}}});
 }
 function walkTick(ts){

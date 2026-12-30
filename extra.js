@@ -112,7 +112,7 @@ function ads(){
  const q=window.adsbygoogle=window.adsbygoogle||[];q.requestNonPersonalizedAds=1;q.push({});const s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+encodeURIComponent(A.client);s.onerror=()=>e.hidden=true;document.head.append(s);
 }
 // Invito vicino al titolo: dopo 10 minuti di uso, poi ogni 30. Mai mentre si lavora su isola, quiz o una finestra aperta.
-const INV=[['💚','Ti piace Zoo di classe? Con un piccolo aiuto resta gratuito per tutti.','Come aiutare'],['🌱','Preferisci pagine senza annunci? Bastano 2 € al mese.','Toglili'],['☕','Se il sito ti fa risparmiare tempo, puoi offrirci un caffè. Grazie!','Offri un caffè']];
+const INV=[['💚','Ti piace Zoo di classe? Con un piccolo aiuto resta gratuito per tutti.','Come aiutare'],['🌱','Preferisci pagine senza annunci? Bastano 2 € al mese.','Toglili'],['☕','Se il sito ti piace considera di offrirci un caffè o di abbonarti! Grazie &lt;3','Come aiutare']];
 let _use=0,_in=0;
 const invDue=m=>m>=10&&(m-10)%30===0;
 function invite(){const e=$('#inv'),v=INV[_in++%INV.length];e.innerHTML=`<span aria-hidden='true'>${v[0]}</span><p>${v[1]}</p><button class='b p' data-a='view' data-v='sostieni'>${v[2]}</button><button class='b' data-a='jinx' aria-label='Chiudi il messaggio'>✕</button>`;e.hidden=false}

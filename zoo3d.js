@@ -225,5 +225,5 @@ export const Z = window.Z3 = { ok: false, look: lookOf, get: () => null, isola: 
 try {
   init(); sc = new T.Scene(); lights(sc); cam = new T.PerspectiveCamera(24, 1, .05, 200);
   IO = new IntersectionObserver(l => l.forEach(x => x.target.e3.vis = x.isIntersecting), { rootMargin: '80px' });
-  META = await (await fetch(new URL('animali.json?v=17', base))).json(); Z.ok = true; dispatchEvent(new Event('zoo3d')); requestAnimationFrame(loop);
+  META = await (await fetch(new URL('animali.json?v=18', base))).json(); Z.ok = true; dispatchEvent(new Event('zoo3d')); requestAnimationFrame(loop);
 } catch (e) { console.warn('3D non disponibile, restano i simboli:', e) }
