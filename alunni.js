@@ -1,12 +1,12 @@
 /* Catalogo dei cosmetici e gestione dell’accesso alunni (lato docente). */
 const catS=()=>S.cat=S.cat||{ysp:0,yau:0,yr:-1,c:'hat',worn:{}};
-const catL=()=>{const K=catS();return AL.filter(a=>(K.c==='all'||a[4]===K.c)&&(K.yr<0||rar(a[3])===K.yr))};
+const catL=()=>{const K=catS();return AL.filter(a=>(K.c==='all'||a[4]===K.c)&&(K.yr<0||rarOf(a,S.shop)===K.yr))};
 function catalogo(){
- const K=catS(),L=catL(),lk=DB.pub;
+ const K=catS(),an=K.c==='sp',L=an?[]:catL(),lk=DB.pub;
  return `<div class='cat'><section class='card ctr prev'><b>Camerino</b><div class='big ${D3()?'d3':''}' style='margin:10px 0'>${D3()?p3('cat',K.ysp,300,290,'k',"data-spin='1'"):`<span style='font-size:110px'>${SPEC[K.ysp]}</span>`}</div><div class='row'>${sel('ysp',SPN.map((n,i)=>[i,n[0].toUpperCase()+n.slice(1)]),K.ysp)}<button class='b' data-a='yclr'>Spoglia</button></div>${lk?'':`<div class='row' style='margin-top:8px'><label>Aura ${sel('yau',[[0,'nessuna']].concat(MET.map((m,i)=>[i+1,m[0]+' (liv. '+(i+1)*5+')'])),K.yau)}</label></div>`}</section>
-<section class='card'><div class='top'><div><h2>Catalogo</h2><div class='mu'>${AL.length} cosmetici. Tocca per provarli sull’animale.</div></div>${sel('yr',[[-1,'Ogni rarità']].concat(RAR.map((r,i)=>[i,r[0]])),K.yr)}</div>${lk?'':`<button class='b priv ${K.ed?'p':''}' style='margin-top:10px' data-a='jped' aria-expanded='${!!K.ed}'>${K.ed?'✔ Ho finito':'✏️ Prezzi e negozio'}</button>${K.ed?shopBar(L):''}`}
-<div class='chips' style='margin-top:10px'>${[['all','Tutti']].concat(Object.entries(CAT)).map(([c,n])=>`<button class='b ${K.c===c?'p':''}' data-a='ycat' data-c='${c}' aria-pressed='${K.c===c}'>${n}</button>`).join('')}</div>
-<div class='ctg'>${L.map(a=>{if(K.ed&&!lk)return shopTile(a);const n=S.kids.filter(k=>k.owned.includes(a[0])).length,on=K.worn[a[4]]===a[0];return `<button class='ct ${on?'on':''}' data-a='ytry' data-x='${a[0]}' data-c='${a[4]}' aria-pressed='${on}'>${accI(a[0],84)}<b>${esc(a[2])}</b><span class='rar' style='background:${RAR[rar(a[3])][1]}'>${RAR[rar(a[3])][0]}</span><small>${hid(a[0])?'🎁 solo in regalo':priceOf(a)+' ⭐'}${lk||!n?'':` · ce l’${n===1?'ha 1 alunno':'hanno in '+n}`}</small></button>`}).join('')||`<p class='mu'>Nessun cosmetico con questi filtri.</p>`}</div></section></div>`;
+<section class='card'><div class='top'><div><h2>Catalogo</h2><div class='mu'>${an?SPN.length+' animali e creature. Tocca per vederli da vicino.':AL.length+' accessori. Tocca per provarli sull’animale.'}</div></div>${an?'':sel('yr',[[-1,'Ogni rarità']].concat(RAR.map((r,i)=>[i,r[0]])),K.yr)}</div>${lk?'':`<button class='b priv ${K.ed?'p':''}' style='margin-top:10px' data-a='jped' aria-expanded='${!!K.ed}'>${K.ed?'✔ Ho finito':'✏️ Decidi modelli, prezzi e rarità'}</button>${K.ed&&!an?shopBar(L):''}`}
+<div class='chips' style='margin-top:10px'>${[['sp','🐾 Animali'],['all','Tutti gli accessori']].concat(Object.entries(CAT)).map(([c,n])=>`<button class='b ${K.c===c?'p':''}' data-a='ycat' data-c='${c}' aria-pressed='${K.c===c}'>${n}</button>`).join('')}</div>
+${an?spGrid(K.ed&&!lk):`<div class='ctg'>${L.map(a=>{if(K.ed&&!lk)return shopTile(a);const n=S.kids.filter(k=>k.owned.includes(a[0])).length,on=K.worn[a[4]]===a[0];return `<button class='ct ${on?'on':''}' data-a='ytry' data-x='${a[0]}' data-c='${a[4]}' aria-pressed='${on}'>${accI(a[0],84)}<b>${esc(a[2])}</b><span class='rar' style='background:${RAR[rarOf(a,S.shop)][1]}'>${RAR[rarOf(a,S.shop)][0]}</span><small>${hid(a[0])?'🎁 solo in regalo':priceOf(a)+' ⭐'}${lk||!n?'':` · ce l’${n===1?'ha 1 alunno':'hanno in '+n}`}</small></button>`}).join('')||`<p class='mu'>Nessun accessorio con questi filtri.</p>`}</div>`}</section></div>`;
 }
 function catAct(a,d){const K=catS();if(a==='ycat')K.c=d.c;else if(a==='yclr')K.worn={};else if(a==='ytry')K.worn={...K.worn,[d.c]:K.worn[d.c]===d.x?null:d.x}}
 
@@ -53,7 +53,7 @@ async function stuPrint(id){
 }
 /* ---------- collegamento al 3D ---------- */
 addEventListener('zoo3d',()=>{
- Z3.get=id=>{if(id==='hum'){const t=lookT();return t&&{hum:{ic:t.ic,look:JSON.parse(JSON.stringify(t.look||{}))}}}if(id==='cat'){const K=catS();return{sp:K.ysp,worn:K.worn,n:DB.pub?0:K.yau}}const k=S.kids.find(x=>x.id===id);return k&&{sp:k.sp,worn:k.worn||{},n:S.auc?auraN(k.lv):0}};
+ Z3.get=id=>{if(/^sp\d+$/.test(id))return{sp:+id.slice(2),worn:{},n:0};if(id==='hum'){const t=lookT();return t&&{hum:{ic:t.ic,look:JSON.parse(JSON.stringify(t.look||{}))}}}if(id==='cat'){const K=catS();return{sp:K.ysp,worn:K.worn,n:DB.pub?0:K.yau}}const k=S.kids.find(x=>x.id===id);return k&&{sp:k.sp,worn:k.worn||{},n:S.auc?auraN(k.lv):0}};
  Z3.isola=()=>{const ev=S.ev.find(e=>e.id===S.act);return{th:ev?ev.th:'day',deco:S.dx.concat(ev?ev.deco:[]),ctl:(l=>({zoom:!l||S.lim.zoom,rot:!l||S.lim.rot,tap:!!S.fs}))(S.fs||DB.pub),teachers:S.teachers.filter(t=>t.show).map(t=>({id:t.id,ic:t.ic,look:t.look,walk:!!t.walk})),kids:S.kids.map(k=>({id:k.id,sp:k.sp,worn:k.worn||{},n:S.au?auraN(k.lv):0}))}};
  render();
 });

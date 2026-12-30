@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#1c7655">
 <meta name="google-adsense-account" content="ca-pub-4185729878584687">
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="stile.css?v=11">
+<link rel="stylesheet" href="stile.css?v=12">
 </head>
 <body>
 <header>
@@ -23,11 +23,11 @@
 <main id="app"></main>
 <aside id="ad" aria-label="Sostegno e pubblicità" hidden></aside>
 <div id="toast" role="status"></div>
-<footer class="ctr mu foot">Zoo di classe v11 · <button class="lnk" data-a="view" data-v="legal">Privacy, termini e crediti</button> · <a href="privacy.html">Informativa privacy</a> · <a href="privacy.html#cookie">Cookie</a> · <a href="termini.html">Termini d’uso</a> · <button class="lnk tpriv" data-a="view" data-v="sostieni">Sostieni il sito</button></footer>
-<script src="catalogo.js?v=11"></script>
-<script src="suoni.js?v=11"></script>
-<script src="alunni.js?v=11"></script>
-<script src="config.js?v=11"></script>
+<footer class="ctr mu foot">Zoo di classe v12 · <button class="lnk" data-a="view" data-v="legal">Privacy, termini e crediti</button> · <a href="privacy.html">Informativa privacy</a> · <a href="privacy.html#cookie">Cookie</a> · <a href="termini.html">Termini d’uso</a> · <button class="lnk tpriv" data-a="view" data-v="sostieni">Sostieni il sito</button></footer>
+<script src="catalogo.js?v=12"></script>
+<script src="suoni.js?v=12"></script>
+<script src="alunni.js?v=12"></script>
+<script src="config.js?v=12"></script>
 <script defer src="vendor/supabase-2.39.0.js"></script>
 <script>
 const QT={mc:'Scelta multipla',imc:'Scelta con immagini',mr:'Più risposte giuste',tf:'Vero o falso',num:'Numero',txt:'Risposta scritta / completa la frase',ord:'Riordina',mat:'Abbina le coppie',hot:'Tocca il punto sull’immagine',voce:'A voce (conferma il maestro)'};
@@ -36,9 +36,9 @@ const ANST={festa:'Festa',avviso:'Avviso',sfida:'Sfida',notizia:'Notizia'};
 const fresh={kids:[],quiz:[],ev:[],dx:[],act:null,au:true,tm:true,view:'classe',sel:null,say:null,last:null,teachers:[{id:'t0',name:'Maestra',ic:'👩‍🏫',show:true}],kits:[{id:'x0',name:'Bravo!',stars:2,lvl:0,accs:[],deco:''}],ann:[],annAct:null,fs:false,tr:{a:'',b:'',ga:[],gb:[]},kitSel:'',log:[],sort:'ins',vm:'full',drafts:{},auc:true,kf:null,stu:{on:false,shop:true,isola:true,quiz:true},asg:[],shop:{price:{},hide:[]},goal:{on:false,name:'',ic:'🎉',kind:'stelle',target:100,gn:0,rew:'',deco:''},days:{},lim:{zoom:true,rot:true}};
 const mk=()=>JSON.parse(JSON.stringify(fresh));
 // Dati importati o condivisi: solo questi campi sono testo libero (mostrato con esc); dagli altri si tolgono i caratteri HTML.
-const TXT=['nick','name','title','text','q','hint','exp','o','acc','items','pairs','x','note','rew'];
+const TXT=['nick','name','title','text','q','hint','exp','o','acc','items','pairs','x','note','rew','g'];
 const clean=(v,key)=>typeof v==='string'?(TXT.includes(key)?v:(key==='img'||key==='i')&&!v.startsWith('data:image/')?'':v.replace(/[<>"'`&]/g,'')):Array.isArray(v)?v.map(i=>clean(i,key)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,clean(x,k)])):v;
-const fix=s=>{const f=Object.assign(mk(),clean(s));f.drafts=s.drafts;f.play=null;f.qe=null;f.sh=false;f.toast='';f.pop=null;f.fs=false;f.hist=false;f.msel=[];f.selmode=false;f.me=null;f.vd=null;f.ia=null;f.ged=false;f.cat=null;f.drafts=f.drafts||{};return f};
+const fix=s=>{const f=Object.assign(mk(),clean(s));f.drafts=s.drafts;f.play=null;f.qe=null;f.sh=false;f.kl=false;f.toast='';f.pop=null;f.fs=false;f.hist=false;f.msel=[];f.selmode=false;f.me=null;f.vd=null;f.ia=null;f.ged=false;f.cat=null;f.drafts=f.drafts||{};return f};
 let DB={cur:'c1',pin:'',pub:false,list:[{id:'c1',name:'Classe 1',state:mk()}]};
 try{const r=localStorage.getItem('zoo4'),o=localStorage.getItem('zoo2');if(r)DB=JSON.parse(r);else if(o)DB.list[0].state=JSON.parse(o)}catch(e){}
 DB=Object.assign({kitMode:'class',gkits:[],snd:true,seen:false,pin:'',pub:false},DB);DB.list.forEach(c=>c.state=fix(c.state));
@@ -69,8 +69,8 @@ function pet(k,px,wh){
 
 const card=k=>{const on=S.msel.includes(k.id),n=esc(k.nick),B=(a,l,t,x='',c='')=>`<button class='${c}' data-a='${a}' data-id='${k.id}' ${x} aria-label='${l} (${n})'>${t}</button>`;
  return `<article class='card kid ${on?'sel':''}' data-n='${esc(k.nick.toLowerCase())}' ${S.selmode?`data-a='ptog' data-id='${k.id}'`:''}><div class='pw ${D3()?'d3':''}'>${pet(k,64,'c')}</div>
-<div class='nm'>${n}${k.ex?` <span class='badge priv'>🚫 escluso</span>`:''}</div>
-${S.selmode?'':`<details class='more priv'><summary aria-label='Altre azioni (${n})'>•••</summary><div>${B('pex',k.ex?'Riammetti ai premi':'Escludi dai premi',k.ex?'✅ Riammetti ai premi':'🚫 Escludi dai premi','','b')}${B('kdel','Elimina','🗑 Elimina','','b')}</div></details>
+<div class='nm'>${n}${k.ex?` <span class='badge priv'>🚫 escluso</span>`:''}${away(k)?` <span class='badge priv'>🏠 assente oggi</span>`:''}${k.g?` <span class='badge priv'>👥 ${esc(k.g)}</span>`:''}</div>
+${S.selmode?'':`<details class='more priv'><summary aria-label='Altre azioni (${n})'>•••</summary><div>${B('jks','Apri la scheda','📋 Scheda','','b')}${B('jkn','Cambia nickname','✏️ Cambia nickname','','b')}${B('jka',away(k)?'Segna presente':'Segna assente oggi',away(k)?'✅ È presente':'🏠 Assente oggi','','b')}${B('pex',k.ex?'Riammetti ai premi':'Escludi dai premi',k.ex?'✅ Riammetti ai premi':'🚫 Escludi dai premi','','b')}${B('kdel','Elimina','🗑 Elimina','','b')}</div></details>
 <div class='stp priv'>${B('lv','Togli un livello','−',"data-n='-1'")}<b>Livello ${k.lv}</b>${B('lv','Aggiungi un livello','+',"data-n='1'")}</div>
 <div class='stp x priv'>${B('st','Togli una stella','−',"data-n='-1'")}<b>⭐ ${k.stars}</b>${B('st','Aggiungi una stella','+',"data-n='1'")}${B('st','Aggiungi 5 stelle','+5',"data-n='5'",'sm')}</div>
 <div class='mu mt priv'>${k.lv>=5?'Aura: '+MET[Math.min(40,Math.floor(k.lv/5))-1][0]:'Prima aura al livello 5'}</div>
@@ -79,12 +79,13 @@ ${S.selmode?'':`<details class='more priv'><summary aria-label='Altre azioni (${
 function classe(){
  const N=S.kids.length;
  let h=`<section class='card priv'><div class='top'><div><h2>${esc(DB.list.find(c=>c.id===DB.cur).name)}</h2><div class='mu'>${N} ${N===1?'animaletto':'animaletti'}</div></div><div class='row'><button class='b' data-a='undo' ${UNDO.length?'':'disabled'}>↩ Annulla</button><button class='b' data-a='hist' aria-expanded='${!!S.hist}'>📜 Cronologia</button><button class='b' data-a='share' aria-expanded='${!!S.sh}'>📤 Copia e condividi</button></div></div>
-<div class='duo'><div><b>🥚 Nuovo alunno</b><div class='row'><input id='nick' maxlength='14' placeholder='Nickname di fantasia' aria-label='Nickname dell’alunno' autocomplete='off'><button class='b p' data-a='add'>Aggiungi</button></div></div>
+<div class='duo'><div><b>🥚 Nuovo alunno</b><div class='row'><input id='nick' maxlength='14' placeholder='Nickname di fantasia' aria-label='Nickname dell’alunno' autocomplete='off'><button class='b p' data-a='add'>Aggiungi</button></div><div class='row' style='flex-wrap:wrap'>${sel('nsp',[['','🎲 A sorpresa']].concat(spOpt()),'')}<button class='b' data-a='jkl' aria-expanded='${!!S.kl}'>📋 Aggiungi un elenco</button></div></div>
 <div><b>🎁 Kit rapido</b>${KS().length?`<div class='row'>${sel('ksel',KS().map(x=>[x.id,x.name]),S.kitSel||KS()[0].id)}<button class='b p' data-a='kall' ${N?'':'disabled'}>A tutta la classe</button></div>`:`<div class='row'><button class='b' data-a='view' data-v='kit'>Crea il primo kit</button></div>`}</div></div></section>`;
+ if(S.kl)h+=addMany();
  if(S.hist)h+=`<section class='card priv'><b>Cronologia</b>${S.log.length?S.log.slice(0,40).map(e=>`<div class='qrow'><span>${esc(e.x)}</span><small class='mu'>${new Date(e.t).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</small></div>`).join(''):`<p class='mu'>Ancora nessuna azione.</p>`}</section>`;
- if(S.sh)h+=`<section class='card priv'><b>Manda una copia della classe</b><p class='mu'>Chi la riceve ha una classe sua, separata dalla tua. Per lavorare insieme sulla stessa classe usa invece “Condivisione” nella pagina Classi.</p><div class='row' style='margin:8px 0'><button class='b p' data-a='jsh' data-w='classe'>📤 Manda per email, codice o file</button></div><p class='mu'>Hai ricevuto il codice di una classe? Incollalo qui al posto di questo e premi Importa: la classe aperta viene sostituita.</p><textarea id='shx' rows='4' aria-label='Codice della classe'>${esc(JSON.stringify({kids:S.kids,quiz:S.quiz,ev:S.ev,dx:S.dx,teachers:S.teachers,kits:KS(),ann:S.ann,au:S.au}))}</textarea><div class='row' style='margin-top:8px'><button class='b p' data-a='imp'>Importa il codice incollato</button><button class='b' data-a='share'>Chiudi</button></div></section>`;
+ if(S.sh)h+=`<section class='card priv'><b>Manda una copia della classe</b><p class='mu'>Chi la riceve ha una classe sua, separata dalla tua. Per lavorare insieme sulla stessa classe usa invece “Condivisione” nella pagina Classi.</p><div class='row' style='margin:8px 0'><button class='b p' data-a='jsh' data-w='classe'>📤 Manda per email, codice o file</button></div><p class='mu'>Hai ricevuto il codice di una classe? Incollalo qui al posto di questo e premi Importa: la classe aperta viene sostituita.</p><textarea id='shx' rows='4' aria-label='Codice della classe'>${esc(JSON.stringify({kids:kidsPub(),quiz:S.quiz,ev:S.ev,dx:S.dx,teachers:S.teachers,kits:KS(),ann:S.ann,au:S.au}))}</textarea><div class='row' style='margin-top:8px'><button class='b p' data-a='imp'>Importa il codice incollato</button><button class='b' data-a='share'>Chiudi</button></div></section>`;
  if(!N)return h+`<section class='card empty'><div class='egg'>🥚</div><h2>Il tuo zoo è ancora vuoto</h2><p class='mu priv'>Scrivi un nickname qui sopra: l’uovo si apre e nasce un animaletto.</p><button class='b priv' data-a='demo'>Prova con una classe d’esempio</button></section>`;
- h+=`<section class='card priv ${S.selmode?'selbar':''}'><div class='top'><div class='row'><label>Vista ${sel('viewm',[['full','Schede con comandi'],['compact','Tutti (compatta)']],S.vm)}</label><label>Ordina ${sel('sortk',[['ins','Inserimento'],['az','Nome A–Z'],['lv','Livello ↓'],['st','Stelle ↓'],['man','Manuale ◀ ▶']],S.sort)}</label><label>Cerca <input id='srch' type='search' placeholder='Nome…'></label></div><div class='row'><button class='b' data-a='auc' aria-pressed='${S.auc}'>${S.auc?'✨ Aure visibili':'Aure nascoste'}</button><button class='b ${S.selmode?'p':''}' data-a='psel' aria-pressed='${S.selmode}'>☑ Seleziona più alunni</button></div></div>${S.selmode?`<div class='row' style='margin-top:12px'><b>${S.msel.length} selezionati</b><button class='b' data-a='pall'>Tutti</button><button class='b' data-a='pnone'>Nessuno</button><button class='b' data-a='pst' data-n='1'>+1 ⭐</button><button class='b' data-a='pst' data-n='5'>+5 ⭐</button><button class='b' data-a='pst' data-n='-1'>−1 ⭐</button><button class='b' data-a='pst' data-n='-5'>−5 ⭐</button><button class='b' data-a='plv' data-n='1'>+1 livello</button><button class='b' data-a='plv' data-n='-1'>−1 livello</button><button class='b' data-a='pexs'>🚫 Escludi / riammetti</button><button class='b p' data-a='pkit'>🎁 Kit rapido</button></div>`:''}</section>${gridHTML()}`;
+ h+=`<section class='card priv ${S.selmode?'selbar':''}'><div class='top'><div class='row'><label>Vista ${sel('viewm',[['full','Schede con comandi'],['compact','Tutti (compatta)']],S.vm)}</label><label>Ordina ${sel('sortk',[['ins','Inserimento'],['az','Nome A–Z'],['lv','Livello ↓'],['st','Stelle ↓'],['man','Manuale ◀ ▶']],S.sort)}</label><label>Cerca <input id='srch' type='search' placeholder='Nome…'></label><label>Motivo delle stelle ${sel('why',[['','nessuno']].concat(WHY.map((w,i)=>[i,w])),S.why??'')}</label></div><div class='row'><button class='b' data-a='auc' aria-pressed='${S.auc}'>${S.auc?'✨ Aure visibili':'Aure nascoste'}</button><button class='b ${S.selmode?'p':''}' data-a='psel' aria-pressed='${S.selmode}'>☑ Seleziona più alunni</button></div></div>${S.selmode?`<div class='row' style='margin-top:12px'><b>${S.msel.length} selezionati</b><button class='b' data-a='pall'>Tutti</button><button class='b' data-a='pnone'>Nessuno</button><button class='b' data-a='pst' data-n='1'>+1 ⭐</button><button class='b' data-a='pst' data-n='5'>+5 ⭐</button><button class='b' data-a='pst' data-n='-1'>−1 ⭐</button><button class='b' data-a='pst' data-n='-5'>−5 ⭐</button><button class='b' data-a='plv' data-n='1'>+1 livello</button><button class='b' data-a='plv' data-n='-1'>−1 livello</button><button class='b' data-a='pexs'>🚫 Escludi / riammetti</button><button class='b' data-a='jkas'>🏠 Assenti / presenti oggi</button><button class='b' data-a='jkgs'>👥 Metti in un gruppo</button><button class='b' data-a='jkgr'>🔀 Forma gruppi a caso</button><button class='b p' data-a='pkit'>🎁 Kit rapido</button></div>`:''}${grpBar()}</section>${gridHTML()}`;
  return h+`<p class='ctr priv' style='margin-top:28px'><button class='b' data-a='reset'>Svuota questa classe</button></p>`;
 }
 
@@ -96,7 +97,7 @@ function isola(){
  const tcs=S.teachers.filter(t=>t.show).map((t,i)=>`<div class='tc' ${t.walk?`data-id='${t.id}'`:''} style='${t.walk&&POSN[t.id]?`left:${POSN[t.id].x*100}%;top:${POSN[t.id].y*100}%;z-index:${Math.round(POSN[t.id].y*100)+50}`:`left:${34+i*11}%;top:97%;z-index:200`}'>${t.ic}<small>${esc(t.name)}</small></div>`).join('');const snow=th==='snow'?Array.from({length:14},(_,i)=>`<span class='sf' style='left:${i*7+2}%;animation-delay:-${i%7}s;animation-duration:${5+i%4}s'>❄</span>`).join(''):'';const an=S.ann.find(x=>x.id===S.annAct);const bn=an?`<div class='bn bn-${an.st}'><div style='font-size:34px'>${an.ic}</div><b style='font-size:20px'>${esc(an.title)}</b><div>${esc(an.text)}</div></div>`:'';const lk=S.fs||DB.pub,top=bn||S.goal.on?`<div class='itop'>${bn}${S.goal.on?goalBar(S.goal):''}</div>`:'';let h=(D3()?`<section class='island i3d ${S.fs?'fs':''}' data-isola>${top}${ictl(!lk||S.lim.zoom,!lk||S.lim.rot)}${S.teachers.filter(t=>t.show).map(t=>`<span class='tc3'>${esc(t.name)}</span>`).join('')}${S.kids.map(k=>`<button class='pt3' data-a='say' data-id='${k.id}' aria-label='${esc(k.nick)}'>${S.say===k.id?`<small>${esc(k.nick)}</small>`:''}</button>`).join('')}</section>`:`<section class='island th-${th} ${S.fs?'fs':''}'>${SCENE}<div class='sun'></div>${snow}${top}${tcs}${d}${p}</section>`)+`${S.fs?`<button class='b p fsx' data-a='fs'>✕ Esci</button><button class='b fsm' data-a='snd' aria-label='Musica e suoni'>🎵</button>`:''}`;if(S.fs)return h;
  h+=`<div class='row' style='margin-bottom:14px'><button class='b p' data-a='fs'>⛶ Schermo intero per la LIM</button>${D3()?`<span class='row priv' id='limo'><button class='b' data-a='jlim' data-k='zoom' aria-pressed='${S.lim.zoom}'>🔍 Zoom sulla LIM: ${S.lim.zoom?'sì':'no'}</button><button class='b' data-a='jlim' data-k='rot' aria-pressed='${S.lim.rot}'>🔄 Rotazione sulla LIM: ${S.lim.rot?'sì':'no'}</button></span><p class='mu' style='width:100%;text-align:center;margin:0'>Trascina l’isola per girarla, usa ＋ e － per ingrandirla. Tocca un animale per salutarlo. ${lk?'':'A schermo intero, se lo zoom è attivo, basta toccare un punto dell’isola per avvicinarsi.'}</p>`:''}</div>`;
  h+=`<div id='sbar'>${sk?barHTML(sk):''}</div>`;
- h+=goalCard();h+=`<section class='card priv' id='decc'><div class='top'><b>Decorazioni dell’isola</b><button class='b' data-a='au'>${S.au?'✨ Aure visibili':'Aure nascoste'}</button></div><div class='row' style='margin-top:8px'>${DECO.map(e=>`<button class='b ${S.dx.includes(e)?'p':''}' data-a='dx' data-e='${e}'>${e}</button>`).join('')}</div></section>`;
+ h+=goalCard()+timerCard();h+=`<section class='card priv' id='decc'><div class='top'><b>Decorazioni dell’isola</b><button class='b' data-a='au'>${S.au?'✨ Aure visibili':'Aure nascoste'}</button></div><div class='row' style='margin-top:8px'>${DECO.map(e=>`<button class='b ${S.dx.includes(e)?'p':''}' data-a='dx' data-e='${e}'>${e}</button>`).join('')}</div></section>`;
  h+=`<section class='card priv' id='teac'><b>Maestri sull’isola</b>`+S.teachers.map(t=>`<div class='qrow'><span>${t.ic} ${esc(t.name)}</span><span class='row'><button class='b ${S.me===t.id?'p':''}' data-a='jme' data-id='${t.id}' aria-expanded='${S.me===t.id}'>🎨 Personalizza</button><button class='b' data-a='jwk' data-id='${t.id}' aria-pressed='${!!t.walk}'>${t.walk?'🚶 Cammina':'🧍 Sta ferma'}</button><button class='b' data-a='ttog' data-id='${t.id}'>${t.show?'👁 Visibile':'Nascosto'}</button><button class='b' data-a='tdel' data-id='${t.id}'>🗑</button></span></div>${S.me===t.id?lookCard():''}`).join('')+`<div class='row' style='margin-top:8px'><input id='tn' placeholder='Nome del maestro/a'>${sel('tic',['👩‍🏫','👨‍🏫','🧑‍🏫','🧙‍♀️','🧙‍♂️','🦸'].map(x=>[x,x]),'👩‍🏫')}<button class='b' data-a='tadd'>+ Aggiungi maestro</button></div></section>`;
  h+=`<section class='card priv' id='annc'><b>Annunci</b> <span class='mu'>(solo comunicazione, senza premi)</span>`+S.ann.map(n=>`<div class='qrow'><span>${n.ic} ${esc(n.title)}</span><span class='row'>${S.annAct===n.id?`<button class='b p' data-a='anoff'>Nascondi</button>`:`<button class='b' data-a='aon' data-id='${n.id}'>📣 Mostra</button>`}<button class='b' data-a='jsh' data-w='ann' data-id='${n.id}' aria-label='Condividi ${esc(n.title)}'>📤</button><button class='b' data-a='adel' data-id='${n.id}'>🗑</button></span></div>`).join('')+`<div class='row' style='margin-top:8px'><input id='an1' placeholder='Titolo'><input id='an2' placeholder='Testo dell’annuncio'>${sel('an3',['📣','🎉','🏆','🌟','⚠️','📚','🎈','🚌'].map(x=>[x,x]),'📣')}${sel('an4',Object.keys(ANST).map(k=>[k,ANST[k]]),'festa')}<button class='b' data-a='aadd'>+ Crea annuncio</button></div></section>`;
  h+=`<section class='card priv' id='evec'><b>Eventi</b>`+S.ev.map(e=>`<div class='qrow'><span>${esc(e.name)} <small class='mu'>${TH[e.th][0]} ${e.deco.join('')}${e.stars?' ⭐'+e.stars:''}${e.acc?' '+accE(e.acc):''}${e.lv?' +'+e.lv+' liv.':''} · premio: ${{start:'all’avvio',end:'alla fine',manual:'a mano',none:'nessuno'}[e.gm||'start']}</small></span><span class='row'>${(e.gm==='manual'||e.gm==='end')&&(e.stars||e.lv||e.acc)?`<button class='b' data-a='egive' data-id='${e.id}' ${e.given?'disabled':''}>${e.given?'✔ Consegnato':'🎁 Consegna ora'}</button>`:''}${S.act===e.id?`<button class='b p' data-a='estop'>■ Termina</button>`:`<button class='b' data-a='estart' data-id='${e.id}'>▶ Avvia</button>`}<button class='b' data-a='jsh' data-w='ev' data-id='${e.id}' aria-label='Condividi ${esc(e.name)}'>📤</button><button class='b' data-a='edel' data-id='${e.id}'>🗑</button></span></div>`).join('')+
@@ -108,7 +109,7 @@ function armadio(){
  const k=S.kids.find(x=>x.id===S.sel);
  if(!k){S.view='classe';return classe()}
  let h=`<section class='card ctr'><div class='top'><button class='b' data-a='view' data-v='classe'>← Indietro</button><button class='b priv ${S.tm?'p':''}' data-a='tm'>🔧 Modalità maestro: ${S.tm?'sì':'no'}</button></div><div class='big ${D3()?'d3':''}'>${pet(k,120)}</div><h2>${esc(k.nick)}</h2><div class='mu'><span class='priv'>Livello ${k.lv} · </span>⭐ ${k.stars}</div>`;
- if(S.tm)h+=`<div class='row' style='margin-top:8px'>${sel('sps',SPEC.map((e,i)=>[i,e]),k.sp)}<button class='b' data-a='rnd' data-id='${k.id}'>🎲 Cambia animale</button></div>`;
+ if(S.tm)h+=`<div class='row' style='margin-top:8px'>${sel('sps',spOpt(k.sp),k.sp)}<button class='b' data-a='rnd' data-id='${k.id}'>🎲 Cambia animale</button></div>`;
  h+='</section>';
  for(const c in ACC){
   h+=`<section class='card'><b>${CAT[c]}</b><div class='wd'>`+ACC[c].filter(a=>S.tm||!hid(a[0])||k.owned.includes(a[0])).map(a=>{const pr=priceOf(a);
@@ -181,7 +182,7 @@ function award(z,P){
  else if(p.to==='right')T=S.kids.filter(k=>(P.cnt[k.id]||0)/z.qs.length*100>=Math.max(p.min,1));
  else{T=S.kids.filter(k=>k.id===p.to);if((z.mode==='ind'?(P.cnt[p.to]||0)/z.qs.length*100:pc)<p.min)T=[]}
  if(!T.length)return null;
- T=T.filter(k=>!k.ex);if(!T.length)return null;lg('Quiz “'+z.title+'”: premio a '+T.length+' alunni');T.forEach(k=>{addSt(k,p.stars);k.lv+=p.lvl;if(p.acc&&!k.owned.includes(p.acc))k.owned.push(p.acc)});const kt=KS().find(x=>x.id===p.kit);if(kt)giveR(T,kt);
+ T=T.filter(k=>!out(k));if(!T.length)return null;lg('Quiz “'+z.title+'”: premio a '+T.length+' alunni');T.forEach(k=>{addSt(k,p.stars);k.lv+=p.lvl;if(p.acc&&!k.owned.includes(p.acc))k.owned.push(p.acc)});const kt=KS().find(x=>x.id===p.kit);if(kt)giveR(T,kt);
  if(p.deco&&!S.dx.includes(p.deco))S.dx.push(p.deco);
  return [p.stars?'⭐ '+p.stars:'',p.lvl?'+'+p.lvl+' livelli':'',p.acc?accE(p.acc):'',p.deco?'isola '+p.deco:'',kt?'kit '+esc(kt.name):''].filter(Boolean).join(' · ')+' a '+(p.to==='all'?'tutta la classe':T.map(k=>esc(k.nick)).join(', '));
 }
@@ -245,7 +246,7 @@ function scambi(){
  return `<section class='card'><button class='b' data-a='view' data-v='kit'>← Kit</button> <b>Scambi e regali</b><div class='mu'>Si scambia solo con la tua conferma. Se offre uno solo, è un regalo.</div><div class='row' style='margin-top:8px'>${sel('xa',[['','Primo alunno']].concat(o),T.a)}<span>⇄</span>${sel('xb',[['','Secondo alunno']].concat(o),T.b)}</div></section>`+side(A,T.ga,'a')+side(B,T.gb,'b')+(A&&B&&A!==B?`<section class='card ctr'>${n&&Math.abs(va-vb)>Math.max(3,.5*Math.max(va,vb))?`<p>⚠️ Scambio molto sbilanciato (${va} ⭐ contro ${vb} ⭐)</p>`:''}<div class='row'><button class='b p' data-a='xok' ${n?'':'disabled'}>✅ Conferma ${T.ga.length&&T.gb.length?'scambio':'regalo'}</button><button class='b' data-a='xcl'>Azzera</button></div></section>`:'');
 }
 
-function giveR(T,r){T=T.filter(k=>!k.ex);lg('Premio a '+T.length+' alunni: '+[r.stars?'⭐'+r.stars:'',r.lvl?'+'+r.lvl+' liv.':'',(r.accs||[]).map(x=>accE(x)).join(''),r.deco||''].filter(Boolean).join(' '));T.forEach(k=>{addSt(k,r.stars||0);k.lv+=r.lvl||0;(r.accs||[]).forEach(x=>{if(!k.owned.includes(x))k.owned.push(x)})});if(r.deco&&!S.dx.includes(r.deco))S.dx.push(r.deco)}
+function giveR(T,r){T=T.filter(k=>!out(k));lg('Premio a '+T.length+' alunni: '+[r.stars?'⭐'+r.stars:'',r.lvl?'+'+r.lvl+' liv.':'',(r.accs||[]).map(x=>accE(x)).join(''),r.deco||''].filter(Boolean).join(' '));T.forEach(k=>{addSt(k,r.stars||0);k.lv+=r.lvl||0;(r.accs||[]).forEach(x=>{if(!k.owned.includes(x))k.owned.push(x)})});if(r.deco&&!S.dx.includes(r.deco))S.dx.push(r.deco)}
 
 function kit(){
  const F=S.kf||{id:null,accs:[]},L=KS();
@@ -288,7 +289,7 @@ function dlg(msg,btns,inp){
 const NO=()=>{};
 const note=m=>dlg(m,[['OK',NO,1]]),ask=(m,f)=>dlg(m,[['Sì',f],['Annulla',NO,1]]),askText=(m,v,f,pin)=>dlg(m,[['OK',f],['Annulla',NO,1]],{v,pin});
 document.addEventListener('input',e=>{if(e.target.id==='srch'){const q=e.target.value.toLowerCase();document.querySelectorAll('.kid,.kc').forEach(c=>{c.style.display=(c.dataset.n||'').includes(q)?'':'none'})}});
-let KEEP=true;const SUB=['add','tadd','aadd','eadd','kadd','qadd','qsave','qcancel','qnew','qedit','view','imp','reset','cimp','cnew','jgs','jged','jva','jaa','jqn','jct','zasg'];
+let KEEP=true;const SUB=['add','tadd','aadd','eadd','kadd','qadd','qsave','qcancel','qnew','qedit','view','imp','reset','cimp','cnew','jgs','jged','jva','jaa','jqn','jct','zasg','jkadd','jks'];
 const lg=x=>{S.log=S.log||[];S.log.unshift({t:Date.now(),x:x});if(S.log.length>300)S.log.length=300};
 function sortedKids(){const a=S.kids.slice();if(S.sort==='az')a.sort((x,y)=>x.nick.localeCompare(y.nick,'it'));else if(S.sort==='lv')a.sort((x,y)=>y.lv-x.lv);else if(S.sort==='st')a.sort((x,y)=>y.stars-x.stars);return a}
 function useClass(id){const c=DB.list.find(x=>x.id===id);if(!c)return;const v=S.view;c.state=fix(c.state);S=c.state;DB.cur=id;S.view=v||'classe';UNDO.length=0}
@@ -318,16 +319,16 @@ function clsAct(a,d){
  }
  else if(a==='ckm')setKitMode(d.m);
  else if(a==='cimp'){const v=$('#impx').value.trim();if(!v){note('Incolla prima un codice o scegli un file');return false}return importPack(v)}
- else if(a==='cdemo'){const nm=['Aria','Bea','Carlo','Dario','Elia','Fabio','Gina','Hugo','Ines','Jacopo','Kira','Lia','Mario','Nina','Otto','Pia','Quirino','Rita','Sara','Tito','Uma','Vito','Zeno','Yara','Ugo'];nm.forEach((n,i)=>{if(!S.kids.some(k=>k.nick===n))S.kids.push({id:'t'+Date.now()+i,nick:n,sp:(i*7)%SPEC.length,lv:1+(i*11)%60,stars:i%9,owned:[],worn:{},off:{}})});S.toast='25 alunni di prova aggiunti'}
+ else if(a==='cdemo'){const nm=['Aria','Bea','Carlo','Dario','Elia','Fabio','Gina','Hugo','Ines','Jacopo','Kira','Lia','Mario','Nina','Otto','Pia','Quirino','Rita','Sara','Tito','Uma','Vito','Zeno','Yara','Ugo'];nm.forEach((n,i)=>{if(!S.kids.some(k=>k.nick===n))S.kids.push({id:'t'+Date.now()+i,nick:n,sp:spRnd(),lv:1+(i*11)%60,stars:i%9,owned:[],worn:{},off:{}})});S.toast='25 alunni di prova aggiunti'}
  else if(a==='cpin')askText('Nuovo PIN (4 cifre)','',v=>{if(/^\d{4}$/.test(v)){DB.pin=v;render()}else note('Il PIN deve avere 4 cifre')},1);
 }
 function moreAct(a,d){
  if(a[0]==='c')return clsAct(a,d);
  if(a==='psel'){S.selmode=!S.selmode;S.msel=[]}
  else if(a==='ptog'){if(DB.pub)return;S.selmode=true;const i=S.msel.indexOf(d.id);if(i<0)S.msel.push(d.id);else S.msel.splice(i,1)}
- else if(a==='pall')S.msel=S.kids.map(k=>k.id);
+ else if(a==='pall')S.msel=S.kids.filter(k=>!away(k)).map(k=>k.id);
  else if(a==='pnone')S.msel=[];
- else if(a==='pst'||a==='plv'){const n=+d.n;S.kids.filter(k=>S.msel.includes(k.id)).forEach(k=>{if(a==='pst')addSt(k,n);else k.lv=Math.max(1,k.lv+n)});lg(S.msel.length+' alunni: '+(n>0?'+':'')+n+(a==='pst'?' ⭐':' liv.'))}
+ else if(a==='pst'||a==='plv'){const n=+d.n;S.kids.filter(k=>S.msel.includes(k.id)).forEach(k=>{if(a==='pst')addSt(k,n,S.why);else k.lv=Math.max(1,k.lv+n)});lg(S.msel.length+' alunni: '+(n>0?'+':'')+n+(a==='pst'?' ⭐'+whyS(n):' liv.'))}
  else if(a==='pkit'){const kt=KS().find(x=>x.id===S.kitSel)||KS()[0];if(!kt){S.toast='Crea prima un kit nella pagina Kit';return}giveR(S.kids.filter(k=>S.msel.includes(k.id)),kt);S.toast='🎁 “'+esc(kt.name)+'” a '+S.msel.length+' alunni'}
  else if(a==='pexs'){const ks=S.kids.filter(k=>S.msel.includes(k.id)),all=ks.length&&ks.every(k=>k.ex);ks.forEach(k=>k.ex=!all);lg(ks.length+' alunni: '+(all?'riammessi ai premi':'esclusi dai premi'))}
  else if(a==='pex'){const k=S.kids.find(x=>x.id===d.id);k.ex=!k.ex;lg(k.nick+(k.ex?' escluso dai premi':' riammesso ai premi'))}
@@ -335,11 +336,14 @@ function moreAct(a,d){
  else return 'n';
 }
 function guida(){
- const G=[['Come iniziare','1) Pagina Classi: dai un nome alla classe. 2) Pagina Classe: scrivi un nickname e premi “+ Aggiungi”: si apre l’uovo e nasce l’animaletto. 3) Dai stelle e livelli ai bambini che si impegnano. 4) Nell’Isola guarda tutti insieme sulla LIM. 5) Crea un quiz e un kit di premi.'],
- ['Classe','Qui vedi tutti gli animaletti. Dai o togli livelli e stelle, dai un kit con 🎁, apri “•••” per escludere un alunno dai premi o eliminarlo, ordina (nome, livello, stelle o a mano con ◀ ▶) e cerca per nome. “Seleziona più alunni” premia più alunni insieme. “Annulla” torna indietro; “Cronologia” elenca le ultime azioni.'],
+ const G=[['Come iniziare','1) Pagina Classi: dai un nome alla classe. 2) Pagina Classe: scrivi un nickname e premi “Aggiungi”: si apre l’uovo e nasce l’animaletto. Con “📋 Aggiungi un elenco” inserisci tutta la classe in una volta. 3) Dai stelle e livelli ai bambini che si impegnano. 4) Nell’Isola guarda tutti insieme sulla LIM. 5) Crea un quiz e un kit di premi.'],
+ ['Classe','Qui vedi tutti gli animaletti. Dai o togli livelli e stelle, dai un kit con 🎁, apri “•••” per vedere la scheda, cambiare nickname, segnare un’assenza, escludere un alunno dai premi o eliminarlo, ordina (nome, livello, stelle o a mano con ◀ ▶) e cerca per nome. “Seleziona più alunni” premia più alunni insieme. “Annulla” torna indietro; “Cronologia” elenca le ultime azioni.'],
  ['Isola','È il posto comune. Toccando un animale compare il suo nome. L’isola cresce con il numero di alunni e si può ingrandire e girare; decidi tu se permetterlo anche sulla LIM. Il tuo personaggio si personalizza con “🎨 Personalizza”, può essere visibile o nascosto e decidi tu se cammina per l’isola o sta fermo. Puoi creare un traguardo da raggiungere tutti insieme. Qui crei eventi (cambiano tema e regalano cose), annunci (solo messaggi, senza premi), decorazioni e puoi attivare lo schermo intero per la LIM.'],
- ['Catalogo','Tutti i cosmetici in 3D: filtrali per tipo e rarità e provali su qualsiasi animale prima di regalarli. Trascina l’animale per girarlo.'],
- ['Prezzi del negozio','Nel Catalogo premi “✏️ Prezzi e negozio”: per ogni oggetto scegli quanto costa e se gli alunni possono comprarlo. Gli oggetti tolti dal negozio restano tuoi da regalare, per esempio negli eventi. Puoi applicare le stesse scelte ad altre classi o a tutte.'],
+ ['Scheda dell’alunno','In “••• → 📋 Scheda” trovi tutto di un alunno: stelle giorno per giorno e per cosa le ha ricevute, compiti, ultime azioni, i tuoi appunti privati, il cambio di animale o di nickname e lo spostamento in un’altra classe.'],
+ ['Assenze, gruppi e motivi','Chi è segnato “🏠 Assente oggi” non riceve i premi dati alla classe; domani torna presente da solo. Con “Seleziona più alunni” crei gruppi, a mano o a caso, e poi li premi con un tocco. Se scegli un “Motivo delle stelle”, resta scritto nella cronologia, nella scheda e nel Riepilogo.'],
+ ['Timer','Nella pagina Isola avvii un conto alla rovescia grande, visibile in ogni pagina e a schermo intero.'],
+ ['Catalogo','50 animali e creature e 117 accessori in 3D: filtra gli accessori per tipo e rarità e provali su qualsiasi animale prima di regalarli. Trascina l’animale per girarlo.'],
+ ['Modelli, prezzi e rarità','Nel Catalogo premi “✏️ Decidi modelli, prezzi e rarità”. In “🐾 Animali” scegli quali modelli possono avere gli alunni di questa classe. Per ogni accessorio scegli quanto costa, la rarità e se gli alunni possono comprarlo. Gli oggetti tolti dal negozio restano tuoi da regalare, per esempio negli eventi. Puoi applicare le stesse scelte ad altre classi o a tutte.'],
  ['Accesso alunni','Nella pagina Alunni crei una tessera per ogni bambino, con un QR e un codice: niente email, niente password. Con la tessera l’alunno vede solo il suo animale, compra e indossa cosmetici con le sue stelle, guarda l’isola e svolge i compiti che assegni tu. Non può cambiare animale, stelle o livello, e non vede quelli degli altri. Decidi tu cosa può fare e puoi chiudere l’accesso in ogni momento.'],
  ['Livelli e aure','Il livello lo decidi solo tu. Ogni 5 livelli cambia il materiale dell’aura (40 scalini, fino al livello 200). Il nome del materiale lo vedi solo tu. Puoi nascondere tutte le aure dall’Isola.'],
  ['Stelle e accessori','Le stelle ⭐ sono la moneta: i bambini comprano accessori nell’armadio. In “modalità maestro” puoi regalare e togliere ogni accessorio e cambiare animale.'],
@@ -354,14 +358,14 @@ function guida(){
  ['Modalità pubblica','Il pulsante “🔒 Mostra alla classe” in alto nasconde livelli, stelle e tutti i comandi del maestro. Si sblocca con il PIN (4 cifre). Usala quando la LIM è vista dai bambini.'],
  ['Vista compatta','Nella pagina Classe scegli “Vista: Tutti (compatta)” per vedere tutti gli alunni insieme, solo avatar e nome. Toccando un avatar lo selezioni: poi usi la selezione multipla (anche per togliere stelle o livelli, o per escludere).'],
  ['Eventi e premi','Un evento può cambiare l’isola. Scegli tu se e quando dare il premio: all’avvio, alla fine, a mano con “Consegna ora” oppure nessun premio.'],
- ['Mandare una copia ai colleghi','Con il pulsante 📤 mandi un quiz, un questionario, un kit, un evento, un annuncio, i prezzi del negozio o una classe intera. Scrivi l’email Google di una o più persone: ognuna riceve la sua copia, la trova in alto sul sito quando accede e decide se accettarla. Il sito non manda email, quindi avvisale tu: c’è un messaggio già pronto. Se preferisci puoi copiare un codice o scaricare un file; chi lo riceve usa “Importa” nella pagina Classi. Per lavorare insieme sulla stessa classe, invece, usa “Condivisione”.'],
+ ['Mandare una copia ai colleghi','Con il pulsante 📤 mandi un quiz, un questionario, un kit, un evento, un annuncio, le scelte del catalogo o una classe intera. Scrivi l’email Google di una o più persone: ognuna riceve la sua copia, la trova in alto sul sito quando accede e decide se accettarla. Il sito non manda email, quindi avvisale tu: c’è un messaggio già pronto. Se preferisci puoi copiare un codice o scaricare un file; chi lo riceve usa “Importa” nella pagina Classi. Per lavorare insieme sulla stessa classe, invece, usa “Condivisione”.'],
  ['Annulla','“Annulla” torna indietro fino a 30 azioni (stelle, livelli, premi, scambi, quiz…).'],
  ['Privacy','Vedi la pagina Privacy: usa solo nickname, fai backup, puoi cancellare tutto.'],
  ['Salvataggio','Senza account i dati restano nel browser di questo computer: fai ogni tanto un “Backup” dalla pagina Classi. Con l’account, le classi salvate nel cloud ☁ si aggiornano da sole su tutti i tuoi dispositivi.']];
  return `<section class='card ctr'><h2>Guida</h2><p>È la prima volta? La guida passo passo ti mostra ogni pagina e ogni pulsante, una cosa alla volta, su una classe di prova. Le tue classi non cambiano.</p><button class='b p big1 tpriv' data-a='jtour'>▶ Inizia la guida passo passo</button></section><section class='card'><b>Guida rapida</b><div class='mu'>Cosa si fa in ogni pagina. Tocca un titolo per aprirlo.</div></section>`+G.map((x,i)=>`<details class='card' ${i===0?'open':''}><summary><b>${x[0]}</b></summary><p>${x[1]}</p></details>`).join('');
 }
 const UNDO=[];
-const MUT=['st','lv','kk','kall','kgive','pst','plv','pkit','pex','pexs','omv','xok','rnd','buy','wear','rev','nud','egive','estart','estop','qnext','kdel','add','cdemo'],EDIT=MUT.concat('demo','imp','reset','cimp','ccp','dx','sps','qdemo','zon','zopt','zmk','znew','zoff','zasg','zdel','zredo','jgs','jged','jgn','jgoff','jgok','jlim','jph','jpv','jpr','jpc','jped','jme','jwk','jlk','jlw','jlr','jva','jaa','jpay','jias');
+const MUT=['st','lv','kk','kall','kgive','pst','plv','pkit','pex','pexs','omv','xok','rnd','buy','wear','rev','nud','egive','estart','estop','qnext','kdel','add','cdemo'],EDIT=MUT.concat('demo','imp','reset','cimp','ccp','dx','sps','qdemo','zon','zopt','zmk','znew','zoff','zasg','zdel','zredo','jgs','jged','jgn','jgoff','jgok','jlim','jksp','jkset','jkoff','jkadd','jkn','jka','jkas','jkgs','jkgr','jkm','jph','jpv','jpr','jpc','jped','jme','jwk','jlk','jlw','jlr','jva','jaa','jpay','jias');
 const snap=()=>JSON.stringify({kids:S.kids,dx:S.dx,ev:S.ev,act:S.act,days:S.days,goal:S.goal});
 function pushU(){UNDO.push(snap());if(UNDO.length>30)UNDO.shift()}
 function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
@@ -381,18 +385,18 @@ function setKitMode(m){
 function evGive(e){
  if(e.given||e.gm==='none')return;
  lg('Evento “'+e.name+'”: regali');
- S.kids.filter(k=>!k.ex).forEach(k=>{addSt(k,e.stars);k.lv+=e.lv;if(e.acc&&!k.owned.includes(e.acc))k.owned.push(e.acc)});
+ S.kids.filter(k=>!out(k)).forEach(k=>{addSt(k,e.stars);k.lv+=e.lv;if(e.acc&&!k.owned.includes(e.acc))k.owned.push(e.acc)});
  e.given=true;S.toast='🎁 Regali dell’evento “'+esc(e.name)+'” consegnati';
 }
 function gridHTML(){
  const n=S.kids.length;
- if(S.vm==='compact'){const px=n<=12?54:n<=24?44:n<=36?36:30;return `<section class='grid cmp' style='--w:${Math.round(px*2.3)}px'>${sortedKids().map(k=>`<article class='kc ${S.msel.includes(k.id)?'sel':''}' data-n='${esc(k.nick.toLowerCase())}' ${DB.pub?'':`data-a='ptog' data-id='${k.id}'`}><div>${pet(k,px,'c')}</div><b>${esc(k.nick)}${k.ex&&!DB.pub?' 🚫':''}</b></article>`).join('')}</section>`}
+ if(S.vm==='compact'){const px=n<=12?54:n<=24?44:n<=36?36:30;return `<section class='grid cmp' style='--w:${Math.round(px*2.3)}px'>${sortedKids().map(k=>`<article class='kc ${S.msel.includes(k.id)?'sel':''}' data-n='${esc(k.nick.toLowerCase())}' ${DB.pub?'':`data-a='ptog' data-id='${k.id}'`}><div>${pet(k,px,'c')}</div><b>${esc(k.nick)}${k.ex&&!DB.pub?' 🚫':''}${away(k)&&!DB.pub?' 🏠':''}</b></article>`).join('')}</section>`}
  return `<section class='grid'>${sortedKids().map(card).join('')}</section>`;
 }
 const SCENE=`<svg class='scn' viewBox='0 0 1000 600' preserveAspectRatio='none' aria-hidden='true'><defs><linearGradient id='gs' x1='0' y1='0' x2='0' y2='1'><stop offset='0' style='stop-color:var(--sk1)'/><stop offset='1' style='stop-color:var(--sk2)'/></linearGradient><linearGradient id='gw' x1='0' y1='0' x2='0' y2='1'><stop offset='0' style='stop-color:var(--se1)'/><stop offset='1' style='stop-color:var(--se2)'/></linearGradient><radialGradient id='gg' cx='.5' cy='.3' r='.75'><stop offset='0' style='stop-color:var(--gr1)'/><stop offset='1' style='stop-color:var(--gr2)'/></radialGradient></defs><rect width='1000' height='600' fill='url(#gs)'/><g class='stars'>${Array.from({length:22},(_,i)=>`<ellipse cx='${(i*211)%980+10}' cy='${(i*67)%150+12}' rx='1.6' ry='2.6' fill='#fff'/>`).join('')}</g><path d='M0 176Q90 92 215 150T450 146T700 128T1000 150V232H0Z' style='fill:var(--hill)'/><path d='M0 196Q150 140 300 182T610 178T860 166T1000 188V236H0Z' style='fill:var(--hill2)'/><g class='cl' fill='#fff' opacity='.9'><path d='M120 88a24 24 0 0 1 24-24 34 34 0 0 1 64-8 26 26 0 0 1 38 14 19 19 0 0 1 8 36H138a18 18 0 0 1-18-18Z'/><path d='M560 108a18 18 0 0 1 18-18 28 28 0 0 1 52-6 21 21 0 0 1 32 12 15 15 0 0 1 4 28H574a16 16 0 0 1-14-16Z' opacity='.8'/></g><rect y='190' width='1000' height='410' fill='url(#gw)'/><g stroke='#fff' stroke-opacity='.4' stroke-width='3' stroke-linecap='round' fill='none'><path d='M30 560q15-9 30 0t30 0'/><path d='M880 575q15-9 30 0t30 0'/><path d='M70 226q15-7 30 0t30 0'/><path d='M860 232q15-7 30 0t30 0'/><path d='M470 212q15-7 30 0t30 0'/></g><ellipse cx='500' cy='410' rx='496' ry='190' fill='#fff' opacity='.28'/><ellipse cx='500' cy='408' rx='487' ry='183' fill='#fff' opacity='.4'/><ellipse cx='500' cy='408' rx='478' ry='176' style='fill:var(--cliff)'/><ellipse cx='500' cy='396' rx='478' ry='174' style='fill:var(--sand)'/><ellipse cx='500' cy='385' rx='446' ry='154' fill='#000' opacity='.09'/><ellipse cx='500' cy='379' rx='446' ry='154' fill='url(#gg)'/><path d='M110 430Q300 372 470 430T890 400' stroke='var(--sand)' stroke-width='24' fill='none' stroke-linecap='round' opacity='.85'/><ellipse cx='700' cy='462' rx='104' ry='32' style='fill:var(--sand)'/><ellipse cx='700' cy='460' rx='94' ry='26' style='fill:var(--pond)'/><path d='M640 456q14-6 28 0t28 0M700 468q12-5 24 0t24 0' stroke='#fff' stroke-width='3' stroke-linecap='round' fill='none' opacity='.6'/><g stroke='var(--tree)' stroke-width='3' stroke-linecap='round' fill='none' opacity='.65'><path d='M290 370q-5-9-8-11m8 11q0-10 0-14m0 14q5-9 8-11'/><path d='M540 295q-5-9-8-11m8 11q0-10 0-14m0 14q5-9 8-11'/><path d='M430 470q-5-9-8-11m8 11q0-10 0-14m0 14q5-9 8-11'/><path d='M720 385q-5-9-8-11m8 11q0-10 0-14m0 14q5-9 8-11'/><path d='M890 420q-5-9-8-11m8 11q0-10 0-14m0 14q5-9 8-11'/><path d='M150 370q-5-9-8-11m8 11q0-10 0-14m0 14q5-9 8-11'/><path d='M620 480q-5-9-8-11m8 11q0-10 0-14m0 14q5-9 8-11'/><path d='M380 410q-5-9-8-11m8 11q0-10 0-14m0 14q5-9 8-11'/></g><g transform='translate(235 330)'><g fill='#fff'><circle cx='-4' r='3.6'/><circle cx='4' r='3.6'/><circle cy='-4' r='3.6'/><circle cy='4' r='3.6'/></g><circle r='2.6' fill='#f0a020'/></g><g transform='translate(395 300)'><g fill='#ffd95e'><circle cx='-4' r='3.6'/><circle cx='4' r='3.6'/><circle cy='-4' r='3.6'/><circle cy='4' r='3.6'/></g><circle r='2.6' fill='#f0a020'/></g><g transform='translate(590 318)'><g fill='#fff'><circle cx='-4' r='3.6'/><circle cx='4' r='3.6'/><circle cy='-4' r='3.6'/><circle cy='4' r='3.6'/></g><circle r='2.6' fill='#f0a020'/></g><g transform='translate(655 345)'><g fill='#ff9ec4'><circle cx='-4' r='3.6'/><circle cx='4' r='3.6'/><circle cy='-4' r='3.6'/><circle cy='4' r='3.6'/></g><circle r='2.6' fill='#f0a020'/></g><g transform='translate(205 425)'><g fill='#ff9ec4'><circle cx='-4' r='3.6'/><circle cx='4' r='3.6'/><circle cy='-4' r='3.6'/><circle cy='4' r='3.6'/></g><circle r='2.6' fill='#f0a020'/></g><g transform='translate(330 500)'><g fill='#fff'><circle cx='-4' r='3.6'/><circle cx='4' r='3.6'/><circle cy='-4' r='3.6'/><circle cy='4' r='3.6'/></g><circle r='2.6' fill='#f0a020'/></g><g transform='translate(585 520)'><g fill='#ffd95e'><circle cx='-4' r='3.6'/><circle cx='4' r='3.6'/><circle cy='-4' r='3.6'/><circle cy='4' r='3.6'/></g><circle r='2.6' fill='#f0a020'/></g><g transform='translate(830 385)'><g fill='#fff'><circle cx='-4' r='3.6'/><circle cx='4' r='3.6'/><circle cy='-4' r='3.6'/><circle cy='4' r='3.6'/></g><circle r='2.6' fill='#f0a020'/></g><g transform='translate(460 350)'><g fill='#ff9ec4'><circle cx='-4' r='3.6'/><circle cx='4' r='3.6'/><circle cy='-4' r='3.6'/><circle cy='4' r='3.6'/></g><circle r='2.6' fill='#f0a020'/></g><g transform='translate(790 330)'><g fill='#ffd95e'><circle cx='-4' r='3.6'/><circle cx='4' r='3.6'/><circle cy='-4' r='3.6'/><circle cy='4' r='3.6'/></g><circle r='2.6' fill='#f0a020'/></g><g transform='translate(150 292) scale(0.95)'><ellipse cx='4' cy='40' rx='34' ry='8' fill='#000' opacity='.14'/><path d='M-6 40Q-3 12-5 0H6Q4 14 8 40Z' fill='#8a5c37'/><g style='fill:var(--tree)'><circle cx='-20' cy='-6' r='23'/><circle cx='21' cy='-6' r='22'/><circle cy='-24' r='29'/></g><g style='fill:var(--tree2)'><circle cx='-9' cy='-31' r='15'/><circle cx='-25' cy='-12' r='9'/><circle cx='17' cy='-13' r='9'/></g></g><g transform='translate(265 252) scale(0.8)'><ellipse cx='4' cy='40' rx='34' ry='8' fill='#000' opacity='.14'/><path d='M-6 40Q-3 12-5 0H6Q4 14 8 40Z' fill='#8a5c37'/><g style='fill:var(--tree)'><circle cx='-20' cy='-6' r='23'/><circle cx='21' cy='-6' r='22'/><circle cy='-24' r='29'/></g><g style='fill:var(--tree2)'><circle cx='-9' cy='-31' r='15'/><circle cx='-25' cy='-12' r='9'/><circle cx='17' cy='-13' r='9'/></g></g><g transform='translate(735 246) scale(0.78)'><ellipse cx='4' cy='40' rx='34' ry='8' fill='#000' opacity='.14'/><path d='M-6 40Q-3 12-5 0H6Q4 14 8 40Z' fill='#8a5c37'/><g style='fill:var(--tree)'><circle cx='-20' cy='-6' r='23'/><circle cx='21' cy='-6' r='22'/><circle cy='-24' r='29'/></g><g style='fill:var(--tree2)'><circle cx='-9' cy='-31' r='15'/><circle cx='-25' cy='-12' r='9'/><circle cx='17' cy='-13' r='9'/></g></g><g transform='translate(855 284) scale(1)'><ellipse cx='4' cy='40' rx='34' ry='8' fill='#000' opacity='.14'/><path d='M-6 40Q-3 12-5 0H6Q4 14 8 40Z' fill='#8a5c37'/><g style='fill:var(--tree)'><circle cx='-20' cy='-6' r='23'/><circle cx='21' cy='-6' r='22'/><circle cy='-24' r='29'/></g><g style='fill:var(--tree2)'><circle cx='-9' cy='-31' r='15'/><circle cx='-25' cy='-12' r='9'/><circle cx='17' cy='-13' r='9'/></g></g><g transform='translate(905 330) scale(0.7)'><ellipse cx='4' cy='40' rx='34' ry='8' fill='#000' opacity='.14'/><path d='M-6 40Q-3 12-5 0H6Q4 14 8 40Z' fill='#8a5c37'/><g style='fill:var(--tree)'><circle cx='-20' cy='-6' r='23'/><circle cx='21' cy='-6' r='22'/><circle cy='-24' r='29'/></g><g style='fill:var(--tree2)'><circle cx='-9' cy='-31' r='15'/><circle cx='-25' cy='-12' r='9'/><circle cx='17' cy='-13' r='9'/></g></g></svg>`;
 function legal(){
  const L=[['In breve','Senza account tutto resta <b>solo nella memoria del tuo browser</b> e non viene inviato a nessun server. Se accedi con Google, le classi che salvi nel cloud vengono conservate online (vedi “Account, cloud e condivisione”). Il sito non imposta cookie e non usa tracciamento o statistiche. Nelle pagine degli alunni e alla LIM non c’è mai pubblicità; in fondo ad alcune pagine del docente potrà comparire in futuro, solo dopo aver chiesto il consenso. Il browser usa la sua memoria locale solo per ricordare i tuoi dati e l’accesso (uso tecnico necessario al funzionamento).'],
- ['Quali dati contiene','Nickname di fantasia degli alunni, livelli, stelle, accessori, quiz e testi che scrivi. <b>Non inserire cognomi, foto, voci, date di nascita o altri dati personali dei bambini.</b> Il programma rifiuta i nickname con spazi per ricordartelo.'],
+ ['Quali dati contiene','Nickname di fantasia degli alunni, livelli, stelle e loro motivo, accessori, gruppo, ultima assenza segnata, i tuoi appunti, quiz e testi che scrivi. <b>Non inserire cognomi, foto, voci, date di nascita o altri dati personali dei bambini.</b> Il programma rifiuta i nickname con spazi per ricordartelo.'],
  ['Chi è responsabile','Il docente e/o la scuola decidono se e come usare lo strumento con gli alunni e sono responsabili di ciò che inseriscono. Prima di usarlo in classe verifica le regole della tua scuola (dirigente scolastico, responsabile della protezione dei dati) e se occorre informare le famiglie. Chi fornisce il sito e come contattarlo è scritto nell’<a href="privacy.html">Informativa privacy</a>.'],
  ['I tuoi diritti sui dati','Puoi in ogni momento <b>esportare</b> tutto (pulsante “Backup” qui sotto o nella pagina Classi) e <b>cancellare</b> tutto (pulsante qui sotto). Ogni classe si elimina anche singolarmente.'],
  ['Sicurezza e limiti','I dati nel browser non sono cifrati. Il PIN della modalità pubblica serve a evitare tocchi dei bambini, <b>non</b> protegge da chi ha accesso al computer: usa un profilo del computer protetto e fai backup regolari.'],
@@ -411,7 +415,7 @@ const sigK=k=>JSON.stringify([k.name,k.stars,k.lvl,(k.accs||[]).slice().sort(),k
 function addKit(k){const L=KS(),s=sigK(k);if(L.some(x=>sigK(x)===s))return false;L.push(Object.assign({},k,{id:'x'+Date.now()+Math.floor(Math.random()*1e4)}));return true}
 const cur0=()=>DB.list.find(x=>x.id===DB.cur)||{};
 const roleCur=()=>{const c=cur0();return c&&c.cid?c.role:'owner'};
-const EXC=['iapr','rper','qty','sps','ysp','yau','yr','sortk','viewm','ksel','xa','xb','csrc','srch','mtx','shx'];
+const EXC=['why','knt','kmv','nsp','iapr','rper','qty','sps','ysp','yau','yr','sortk','viewm','ksel','xa','xb','csrc','srch','mtx','shx'];
 const SUBMIT=['jgs','jged','jva','jaa','zasg','add','tadd','aadd','eadd','kadd','qadd','qsave','imp','cimp','cnew','reset','cinv'];
 const clrDraft=()=>{for(const k in S.drafts)if(k.startsWith(S.view+':'))delete S.drafts[k]};
 let DT=null;
@@ -429,7 +433,7 @@ const POSN={},CALM=matchMedia('(prefers-reduced-motion:reduce)');let _lt=0,WAY=n
 // Isola senza 3D: gli stessi cammini dell’isola vera (passi.js), su un cerchio di raggio 5 visto in prospettiva.
 const walkers=()=>S.kids.concat(S.teachers.filter(t=>t.show&&t.walk));
 function walkInit(){
- if(WAY===null&&!D3()){WAY=0;import('./passi.js?v=11').then(m=>{WAY=new m.Passi();WAY.world(5,-9,[])}).catch(()=>{})}
+ if(WAY===null&&!D3()){WAY=0;import('./passi.js?v=12').then(m=>{WAY=new m.Passi();WAY.world(5,-9,[])}).catch(()=>{})}
  const L=walkers(),n=Math.max(1,L.length);L.forEach((k,i)=>{if(!POSN[k.id]){const r=Math.sqrt((i+.5)/n),a=i*2.39996;POSN[k.id]={x:.5+.38*r*Math.cos(a),y:.64+.19*r*Math.sin(a)}}});
 }
 function walkTick(ts){
@@ -518,7 +522,7 @@ function a11y(){
  document.querySelectorAll('#app [data-a]:not(button)').forEach(e=>{e.tabIndex=0;e.setAttribute('role','button');if(e.classList.contains('hotw'))e.setAttribute('aria-label','Immagine: sposta il mirino con le frecce e premi Invio');if(e.dataset.a==='ptog')e.setAttribute('aria-pressed',S.msel.includes(e.dataset.id))});
 }
 const DECN=["Albero","Tulipano","Fungo","Fontana","Casa","Arcobaleno","Girasole","Tendone","Scivolo","Giostra","Palma","Tenda"];
-const SELN={ksel:'Kit rapido',qty:'Tipo di domanda',ysp:'Animale da vestire',yau:'Aura da provare',yr:'Rarità',zq:'Questionario da assegnare',qc:'Risposta giusta',qv:'Risposta giusta',xa:'Primo alunno',xb:'Secondo alunno',csrc:'Classe da cui copiare',cir:'Permesso'};
+const SELN={nsp:'Animale del nuovo alunno',kmv:'Classe in cui spostarlo',ksel:'Kit rapido',qty:'Tipo di domanda',ysp:'Animale da vestire',yau:'Aura da provare',yr:'Rarità',zq:'Questionario da assegnare',qc:'Risposta giusta',qv:'Risposta giusta',xa:'Primo alunno',xb:'Secondo alunno',csrc:'Classe da cui copiare',cir:'Permesso'};
 let AIM=[.5,.5];
 document.addEventListener('keydown',e=>{
  const t=e.target;if(!t.matches||!t.matches('#app [data-a]:not(button)'))return;
@@ -529,15 +533,15 @@ document.addEventListener('keydown',e=>{
 let TT=null;
 // Un animale fa festa quando le sue stelle o il livello salgono, anche se è stato un altro docente o un compito.
 let _ch={};function cheer(){const id=DB.cur,n={};S.kids.forEach(k=>n[k.id]=k.stars+k.lv*100);if(_ch.id===id&&D3())S.kids.forEach(k=>{if(_ch.n[k.id]!==undefined&&n[k.id]>_ch.n[k.id])setTimeout(()=>Z3.play(k.id),60)});_ch={id,n}}
-function render(){if(typeof cloudGuard==='function')cloudGuard();if((DB.pub&&['kit','scambi','classi','alunni','compiti','riepilogo','sostieni'].includes(S.view))||(roleCur()==='viewer'&&['kit','scambi','alunni','compiti','riepilogo'].includes(S.view)))S.view='classe';const keep={},f0=document.activeElement,fk=f0&&f0.closest('#app')?(f0.id?'#'+CSS.escape(f0.id):f0.dataset.a?''+['a','id','n','x','c','v','i','w','e','d'].filter(k=>f0.dataset[k]!==undefined).map(k=>`[data-${k}="${CSS.escape(f0.dataset[k])}"]`).join(''):''):'';let car=null;try{if(fk&&f0.selectionStart!=null)car=[f0.selectionStart,f0.selectionEnd]}catch(x){}$('#app').style.setProperty('--t',(performance.now()/1000).toFixed(2));if(KEEP)document.querySelectorAll('#app input[id],#app textarea[id]').forEach(e=>keep[e.id]=e.value);
- $('#app').innerHTML=inbox()+(roleCur()==='viewer'?`<div class='ro'>👁 Questa classe è in sola lettura: puoi guardare ma non modificare.</div>`:'')+(!DB.seen?`<div class='card ctr'><h2>Benvenuto nello Zoo di classe</h2><p>Usa solo nickname di fantasia, mai i cognomi dei bambini. Senza account i dati restano su questo dispositivo; se accedi con Google puoi salvarli online e condividerli con altri docenti.</p><button class='b p' data-a='seen'>Ho capito</button></div>`:'')+(S.view==='quiz'?quiz():S.view==='kit'?kit():S.view==='scambi'?scambi():S.view==='classi'?classi():S.view==='catalogo'?catalogo():S.view==='alunni'?alunni():S.view==='compiti'?compiti():S.view==='riepilogo'?riepilogo():S.view==='sostieni'?sostieni():S.view==='guida'?guida():S.view==='legal'?legal():S.view==='isola'?isola():S.view==='armadio'?armadio():classe());
+function render(){if(typeof cloudGuard==='function')cloudGuard();if((DB.pub&&['scheda','kit','scambi','classi','alunni','compiti','riepilogo','sostieni'].includes(S.view))||(roleCur()==='viewer'&&['scheda','kit','scambi','alunni','compiti','riepilogo'].includes(S.view)))S.view='classe';const keep={},f0=document.activeElement,fk=f0&&f0.closest('#app')?(f0.id?'#'+CSS.escape(f0.id):f0.dataset.a?''+['a','id','n','x','c','v','i','w','e','d'].filter(k=>f0.dataset[k]!==undefined).map(k=>`[data-${k}="${CSS.escape(f0.dataset[k])}"]`).join(''):''):'';let car=null;try{if(fk&&f0.selectionStart!=null)car=[f0.selectionStart,f0.selectionEnd]}catch(x){}$('#app').style.setProperty('--t',(performance.now()/1000).toFixed(2));if(KEEP)document.querySelectorAll('#app input[id],#app textarea[id]').forEach(e=>keep[e.id]=e.value);
+ $('#app').innerHTML=inbox()+(roleCur()==='viewer'?`<div class='ro'>👁 Questa classe è in sola lettura: puoi guardare ma non modificare.</div>`:'')+(!DB.seen?`<div class='card ctr'><h2>Benvenuto nello Zoo di classe</h2><p>Usa solo nickname di fantasia, mai i cognomi dei bambini. Senza account i dati restano su questo dispositivo; se accedi con Google puoi salvarli online e condividerli con altri docenti.</p><button class='b p' data-a='seen'>Ho capito</button></div>`:'')+(S.view==='quiz'?quiz():S.view==='kit'?kit():S.view==='scambi'?scambi():S.view==='classi'?classi():S.view==='catalogo'?catalogo():S.view==='alunni'?alunni():S.view==='compiti'?compiti():S.view==='riepilogo'?riepilogo():S.view==='sostieni'?sostieni():S.view==='guida'?guida():S.view==='legal'?legal():S.view==='isola'?isola():S.view==='armadio'?armadio():S.view==='scheda'?scheda():classe());
  if(S.toast){const t=$('#toast');t.innerHTML=S.toast;t.classList.add('on');clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('on'),4000)}
  S.toast='';S.pop=null;
  for(const id in keep){const e=document.getElementById(id);if(e&&id!=='shx'&&!e.value&&keep[id])e.value=keep[id]}
  document.querySelectorAll('#app input[id],#app textarea[id],#app select[id]').forEach(e=>{if(EXC.includes(e.id)||e.type==='file')return;const v=S.drafts[S.view+':'+e.id];if(v===undefined)return;if(e.type==='checkbox')e.checked=v==='1';else if(e.tagName==='SELECT'){if([...e.options].some(o=>o.value===v))e.value=v}else e.value=v});
  {const sr=document.getElementById('srch');if(sr&&sr.value)sr.dispatchEvent(new Event('input',{bubbles:true}))}
  document.body.classList.toggle('pub',!!DB.pub);document.body.classList.toggle('view',roleCur()==='viewer');{const cn=$('#cn'),lk=$('#lk');cn.textContent=DB.list.find(c=>c.id===DB.cur).name;lk.textContent=DB.pub?'🔓 Sblocca':'🔒 Mostra alla classe';lk.dataset.a=DB.pub?'unlock':'lock';$('#snd').textContent='🎵';$('#snd').setAttribute('aria-label','Musica e suoni');$('#acc').textContent=typeof cStatus==='function'?cStatus():'☁ Account'}
- const cur=S.view==='armadio'?'classe':S.view==='scambi'?'kit':S.view==='riepilogo'?'compiti':S.view;
+ const cur=['armadio','scheda'].includes(S.view)?'classe':S.view==='scambi'?'kit':S.view==='riepilogo'?'compiti':S.view;
  document.querySelectorAll('.tab').forEach(t=>{const on=t.dataset.v===cur;t.classList.toggle('on',on);if(on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
  a11y();cheer();ads();if(D3())Z3.mount($('#app'));
  if(fk&&document.activeElement===document.body){const e=document.querySelector('#app '+fk);if(e){e.focus({preventScroll:true});if(car)try{e.setSelectionRange(car[0],car[1])}catch(x){}}}
@@ -566,12 +570,10 @@ document.addEventListener('click',e=>{
  else if(a[0]==='y')catAct(a,d);
  else if(a[0]==='z'){if(stuAct(a,d)===false)return}
  else if(a==='add'){
-  const v=($('#nick').value||'').trim();if(!v)return;if(/\s/.test(v)){note('Usa un solo nome di fantasia, senza spazi: niente nome e cognome dei bambini');return}
-  if(S.kids.some(x=>x.nick.toLowerCase()===v.toLowerCase())){note('Nickname già usato');return}
-  const n={id:'k'+Date.now(),nick:v,sp:Math.floor(Math.random()*SPEC.length),lv:1,stars:0,owned:[],worn:{},off:{}};
-  S.kids.push(n);lg(v+': nuovo animaletto '+SPEC[n.sp]);S.pop=n.id;SUONI.voice(n.sp);S.toast='🥚 L’uovo si è aperto: è nato '+SPEC[n.sp]+' '+esc(v)+'!';
+  const v=($('#nick').value||'').trim();if(!v)return;const ko=nickKo(v);if(ko){note(ko);return}
+  const ns=$('#nsp').value,n=addKid(v,ns===''?null:+ns);lg(v+': nuovo animaletto '+SPEC[n.sp]);S.pop=n.id;SUONI.voice(n.sp);S.toast='🥚 L’uovo si è aperto: è nato '+SPEC[n.sp]+' '+esc(v)+'!';
  }
- else if(a==='st'&&k){const n=+d.n;addSt(k,n);S.last={id:k.id,ds:n,dl:0};lg(k.nick+': '+(n>0?'+':'')+n+' ⭐')}
+ else if(a==='st'&&k){const n=+d.n;addSt(k,n,S.why);S.last={id:k.id,ds:n,dl:0};lg(k.nick+': '+(n>0?'+':'')+n+' ⭐'+whyS(n))}
  else if(a==='lv'&&k){const n=+d.n;k.lv=Math.max(1,k.lv+n);S.last={id:k.id,ds:0,dl:n};lg(k.nick+': '+(n>0?'+':'')+n+' liv.')}
  else if(a==='undo'&&UNDO.length){const now=snap();let r=UNDO.pop();while(r===now&&UNDO.length)r=UNDO.pop();const u=JSON.parse(r);S.kids=u.kids;S.dx=u.dx;S.ev=u.ev;S.act=u.act;S.days=u.days;S.goal=u.goal;S.msel=[];S.toast='↩ Annullato'}
  else if(a==='kdel'&&k){ask('Eliminare questo animaletto?',()=>{S.kids=S.kids.filter(x=>x!==k);render()})}
@@ -579,8 +581,8 @@ document.addEventListener('click',e=>{
  else if(a==='au')S.au=!S.au;
  else if(a==='tm')S.tm=!S.tm;
  else if(a==='dx')S.dx=S.dx.includes(d.e)?S.dx.filter(x=>x!==d.e):S.dx.concat(d.e);
- else if(a==='rnd'&&k)k.sp=Math.floor(Math.random()*SPEC.length);
- else if(a==='buy'&&k){const x=AL.find(y=>y[0]===d.x);if(k.stars>=x[3]){k.stars-=x[3];k.owned.push(x[0]);k.worn[d.c]=x[0]}}
+ else if(a==='rnd'&&k)k.sp=spRnd(k.sp);
+ else if(a==='buy'&&k){const x=AL.find(y=>y[0]===d.x),p=priceOf(x);if(k.stars>=p&&!hid(x[0])&&!k.owned.includes(x[0])){k.stars-=p;k.owned.push(x[0]);k.worn[d.c]=x[0]}}
  else if(a==='wear'&&k){if(!k.owned.includes(d.x))k.owned.push(d.x);k.worn[d.c]=k.worn[d.c]===d.x?null:d.x}
  else if(a==='rev'&&k){k.owned=k.owned.filter(x=>x!==d.x);if(k.worn[d.c]===d.x)k.worn[d.c]=null}
  else if(a==='nud'&&k){k.off=k.off||{};if(d.r==='1')k.off[d.c]={x:0,y:0};else{const f=k.off[d.c]||{x:0,y:0};k.off[d.c]={x:f.x+ +d.dx,y:f.y+ +d.dy}}}
@@ -589,7 +591,7 @@ document.addEventListener('click',e=>{
   try{const v=clean(JSON.parse($('#shx').value)),o=sano(v,true);if(!v||!Array.isArray(v.kids))throw 0;S.kids=o.kids;S.quiz=o.quiz||[];S.ev=o.ev||[];S.dx=o.dx||[];S.teachers=o.teachers||S.teachers;(o.kits||[]).forEach(k=>addKit(k));S.ann=o.ann||[];S.annAct=null;S.act=null;S.au=o.au!==false;S.sh=false;S.toast='✅ Classe importata'}
   catch(x){note('Codice non valido')}
  }
- else if(a==='demo'){S.kids=['Luna','Leo','Mia','Teo','Sole','Gaia'].map((n,i)=>({id:'d'+i,nick:n,sp:(i*3)%SPEC.length,lv:[1,3,6,10,15,22][i],stars:5,owned:[],worn:{},off:{}}))}
+ else if(a==='demo'){S.kids=['Luna','Leo','Mia','Teo','Sole','Gaia'].map((n,i)=>({id:'d'+i,nick:n,sp:[0,1,4,20,30,42].map(x=>spOk(x)?x:spRnd())[i],lv:[1,3,6,10,15,22][i],stars:5,owned:[],worn:{},off:{}}))}
  else if(a==='reset'){ask('Svuotare questa classe? Si cancellano alunni, quiz, eventi e annunci'+(cur0().cid?', anche online e per gli altri docenti':'')+'. Non si può annullare.',()=>{S=fix(mk());UNDO.length=0;render()})}
  else if(a==='auc')S.auc=!S.auc;
  else if(a==='seen')DB.seen=true;
@@ -605,13 +607,14 @@ document.addEventListener('click',e=>{
  render();
 });
 </script>
-<script src="condividi.js?v=11"></script>
-<script src="ia.js?v=11"></script>
-<script src="extra.js?v=11"></script>
-<script src="tour.js?v=11"></script>
+<script src="condividi.js?v=12"></script>
+<script src="ia.js?v=12"></script>
+<script src="extra.js?v=12"></script>
+<script src="registro.js?v=12"></script>
+<script src="tour.js?v=12"></script>
 <script>render()</script>
-<script defer src="cloud.js?v=11"></script>
-<script type="module" src="zoo3d.js?v=11"></script>
+<script defer src="cloud.js?v=12"></script>
+<script type="module" src="zoo3d.js?v=12"></script>
 <div id="stampa"></div>
 </body>
 </html>

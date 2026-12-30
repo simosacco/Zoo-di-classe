@@ -76,9 +76,9 @@ function merge3(b,m,t,k){
   const B=new Map((hasIds(b)?b:[]).map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Set(t.map(x=>x.id)),keep=x=>!B.has(x.id)||!same(x,B.get(x.id));
   return t.filter(x=>M.has(x.id)||keep(x)).map(x=>M.has(x.id)?merge3(B.get(x.id),M.get(x.id),x):x).concat(m.filter(x=>!T.has(x.id)&&keep(x)));
  }
- if(['owned','dx','accs','deco','hide','paid'].includes(k)&&Array.isArray(m)&&Array.isArray(t)){const o=Array.isArray(b)?b:[];return t.filter(x=>m.includes(x)||!o.includes(x)).concat(m.filter(x=>!t.includes(x)&&!o.includes(x)))}
+ if(['owned','dx','accs','deco','hide','paid','nosp'].includes(k)&&Array.isArray(m)&&Array.isArray(t)){const o=Array.isArray(b)?b:[];return t.filter(x=>m.includes(x)||!o.includes(x)).concat(m.filter(x=>!t.includes(x)&&!o.includes(x)))}
  if(isO(m)&&isO(t)){const o=isO(b)?b:{},r={};new Set(Object.keys(t).concat(Object.keys(m))).forEach(y=>{const v=merge3(o[y],m[y],t[y],y);if(v!==undefined)r[y]=v});return r}
- if((k==='stars'||k==='lv'||k==='gn')&&[b,m,t].every(Number.isFinite))return Math.max(k==='lv'?1:0,t+m-b);
+ if((k==='stars'||k==='lv'||k==='gn'||/^w\d$/.test(k))&&[b,m,t].every(Number.isFinite))return Math.max(k==='lv'?1:0,t+m-b);
  return m;
 }
 function reconcile(e,c){

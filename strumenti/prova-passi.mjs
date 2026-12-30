@@ -6,7 +6,7 @@ const META = Object.values(JSON.parse(readFileSync(new URL('../modelli/animali.j
 let bad = 0;
 for (const n of process.argv[2] ? [+process.argv[2]] : [8, 20, 25, 30, 36, 45]) for (const teacher of [0, 1]) {
   const F = sizeFor(n), s = scaleFor(n), w = new Passi(), blocks = [[-3.1 * F, -1.5 * F, 1.25 * F + .35], [0, -4.35 * F * .92, .85], [4 * F, 1.8 * F, .85], [-4.6 * F, 1.2 * F, .85]];
-  w.look = () => face(); w.world(5.6 * F, -3.2 * F, blocks); const L = Array.from({ length: n }, (_, i) => { const p = { id: i }; w.add(p, bodyOf(META[i % 20], s)); return p });
+  w.look = () => face(); w.world(5.6 * F, -3.2 * F, blocks); const L = Array.from({ length: n }, (_, i) => { const p = { id: i }; w.add(p, bodyOf(META[i % META.length], s)); return p });
   if (teacher) { const p = { id: 'm', speed: .7, x: 0, z: 5.75 * F, dir: 0 }; w.add(p, { w: .42, a: 0, b: 0 }); L.push(p) }
   let touch = 0, walk = 0, out = 0, N = 0, jump = 0; const ms = []; const km = new Map(L.map(p => [p, 0]));
   for (let i = 0; i < 60 * 300; i++) {

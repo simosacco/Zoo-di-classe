@@ -111,7 +111,7 @@ export class Pet {
   // speed 0–1 = quanto cammina. Tutte le animazioni sono calcolate qui, così si fondono senza scatti.
   update(t, dt, speed = 0) {
     const B = this.B, M = this.M, s = this.seed, g = M.gait, set = (b, x = 0, y = 0, z = 0) => B[b] && B[b].rotation.set(x, y, z); this.t = t; this.dirty = true;
-    const w = this.mix = ease(this.mix, speed, Math.min(1, dt * 7)), rate = { quad: 9.5, bip: 9, waddle: 9, hop: 7.5, slide: 6 }[g]; this.ph += dt * rate * Math.max(.0, w); const p = this.ph;
+    const w = this.mix = ease(this.mix, speed, Math.min(1, dt * 7)), rate = { quad: 9.5, bip: 9, waddle: 9, hop: 7.5, slide: 6, float: 5, glide: 5 }[g]; this.ph += dt * rate * Math.max(.0, w); const p = this.ph;
     const sl = this.slp = ease(this.slp, this.mode === 'sleep' ? 1 : 0, Math.min(1, dt * 3)), br = sin(t * (2.1 - sl) + s), look = (sin(t * .43 + s * 3) + sin(t * .71 + s)) * .5;
     let y = 0, rx = 0, rz = 0, sy = 1 + br * .012, hx = br * .022, hy = look * .3 * (1 - w) * (1 - sl), hz = sin(t * .5 + s * 2) * .05 * (1 - sl), spin = 0;
     const L = (b, v) => { if (B[b]) B[b].rotation.x = v };
@@ -120,6 +120,8 @@ export class Pet {
     if (g === 'quad') { const a = sin(p) * .62 * w; L('legFL', a); L('legBR', a); L('legFR', -a); L('legBL', -a); y = Math.abs(cos(p)) * .035 * w; rz = sin(p) * .035 * w; hx += sin(p * 2) * .04 * w }
     else if (g === 'hop') { const q = (p % PI + PI) % PI / PI, h = sin(q * PI); y = h * .3 * w; rx = (-.28 + q * .5) * w; L('legFL', (.6 - q * 1.3) * w); L('legFR', (.6 - q * 1.3) * w); L('legBL', (.9 - 1.5 * q) * w); L('legBR', (.9 - 1.5 * q) * w); sy *= 1 + (h - .45) * .14 * w; if (B.earL && this.n === 'coniglio') { B.earL.rotation.x = B.earR.rotation.x = -h * .4 * w } }
     else if (g === 'slide') { for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 2 * PI, v = sin(t * 1.8 + i * 1.3 + s) * .07 + sin(p + i * PI / 2) * .24 * w; B['t' + i].rotation.set(-v * cos(a), 0, v * sin(a)) } y = Math.abs(sin(p)) * .05 * w; sy *= 1 + sin(p * 2) * .035 * w + br * .012; rx = .06 * w }
+    else if (g === 'float') { y = .17 + sin(t * 1.9 + s) * .05 - sl * .1; rx = .14 * w; rz = sin(t * 1.3 + s) * .04; set('armL', 0, 0, sin(t * 2.2 + s) * .16); set('armR', 0, 0, -sin(t * 2.2 + s) * .16); L('legBL', .3 * w + br * .1); L('legBR', .3 * w - br * .1) }
+    else if (g === 'glide') { const q = sin(p * 1.6); y = 0; sy *= 1 + q * .07 * w; rx = q * .03 * w; rz = sin(p * .8) * .02 * w }
     else { const a = sin(p) * (g === 'waddle' ? .5 : .75) * w; L('legBL', a); L('legBR', -a); rz = sin(p) * (g === 'waddle' ? .15 : .06) * w; y = Math.abs(cos(p)) * .04 * w; const r = br * .05 + .04; set('armL', -a * .9, 0, r + .1 * w); set('armR', a * .9, 0, -r - .1 * w); hz -= rz * .7 }
     if (B.wingL) { const f = sin(t * (2.4 + w * 9) + s) * (.16 + w * .3); set('wingL', 0, f - .1, f * .5); set('wingR', 0, -f + .1, -f * .5) }
     if (B.trunk) { set('trunk', sin(t * .9 + s) * .1, 0, sin(t * .7 + s) * .16); set('trunk2', sin(t * 1.1 + s) * .16, 0, sin(t * .8 + s) * .14) }
@@ -128,7 +130,7 @@ export class Pet {
       const k = e / 1.5, j = this.evn === 'ciao' ? 0 : Math.abs(sin(k * PI * 3)) * (1 - k * .5); y += j * .34; sy *= 1 + (j - .3) * .12; if (this.evn !== 'ciao') spin = (1 - (1 - k) ** 3) * 2 * PI; const env = sin(k * PI);
       hz += sin(e * 11) * .14 * env; hx -= .12 * env; if (B.armL) { B.armL.rotation.z = 2.1 * env + sin(e * 14) * .25 * env; if (this.evn !== 'ciao') B.armR.rotation.z = -2.1 * env } else if (B.legFL && this.evn === 'ciao') B.legFL.rotation.x = -(1.2 + sin(e * 13) * .35) * env; if (B.trunk) { B.trunk.rotation.x -= .9 * env; B.trunk2.rotation.x -= .5 * env }
     }
-    if (sl > .01) { hx += .2 * sl; if (g === 'quad' || g === 'hop') { y -= .24 * sl; for (const b of ['legFL', 'legFR']) B[b].rotation.x -= 1.25 * sl; for (const b of ['legBL', 'legBR']) B[b].rotation.x += 1.25 * sl } else if (g !== 'slide') { y -= .06 * sl; hz += .16 * sl } sy *= 1 + br * .018 * sl }
+    if (sl > .01) { hx += .2 * sl; if (g === 'quad' || g === 'hop') { y -= .24 * sl; for (const b of ['legFL', 'legFR']) if (B[b]) B[b].rotation.x -= 1.25 * sl; for (const b of ['legBL', 'legBR']) if (B[b]) B[b].rotation.x += 1.25 * sl } else if (!/slide|float|glide/.test(g)) { y -= .06 * sl; hz += .16 * sl } sy *= 1 + br * .018 * sl }
     B.root.position.y = 0; B.body.position.copy(B.body.userData.p); B.body.position.y += y; B.body.rotation.set(rx, 0, rz); B.body.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy)); B.root.rotation.y = spin; B.head.rotation.set(hx, hy, hz);
     const bk = (t * .31 + s * .37) % 1, ey = Math.max(.08, 1 - sl * .95 - (bk > .965 ? sin((bk - .965) / .035 * PI) : 0)); B.eyeL.scale.y = B.eyeR.scale.y = ey;
     this.shadow.scale.x = M.wide * 3 * (1 - Math.max(0, y) * .5);
@@ -171,7 +173,7 @@ function level(v) { try { if (v !== undefined) localStorage.setItem('zooq', v); 
 /* ---------- miniature nelle pagine ---------- */
 const TH3 = new Map(), ICO = new Map(); let sc, cam, cap = 60, ptr = 0, last = 0, isl = null, IO;
 function frame(e, asp) {
-  const p = e.pet, M = p.M, W = p.worn, H = M.tall + (W.hat ? .34 : .1), toy = !!W.toy, air = /^t(2|3)$/.test(W.toy || ''), top = air ? Math.max(H, 1.72) : H, yaw = (e.yaw ?? .42), lz = Math.max(M.wide, (M.long[1] - M.long[0]) * .36 + .12) + (W.back ? .1 : 0) + (p.an ? .14 : 0) + (p.an >= 25 ? M.wide * .25 : 0);
+  const p = e.pet, M = p.M, W = p.worn, H = M.tall + (W.hat ? /^h(23|26|31|34)$/.test(W.hat) ? .56 : .34 : .1) + (M.gait === 'float' ? .2 : 0), toy = !!W.toy, air = /^t(2|3)$/.test(W.toy || ''), top = air ? Math.max(H, 1.72) : H, yaw = (e.yaw ?? .42), lz = Math.max(M.wide, (M.long[1] - M.long[0]) * .36 + .12) + (W.back ? .1 : 0) + (p.an ? .14 : 0) + (p.an >= 25 ? M.wide * .25 : 0);
   const hw = lz + (toy ? .34 : 0), hh = top / 2 + .08, d = Math.max(hh, hw / asp) / Math.tan(cam.fov * PI / 360) + .5; p.g.rotation.y = yaw; const cx = toy ? .27 : 0;
   cam.aspect = asp; cam.position.set(cx, top * .5 + d * .14, d); cam.lookAt(cx, top * .5 - .03, 0); cam.updateProjectionMatrix();
 }

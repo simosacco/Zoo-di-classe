@@ -34,7 +34,7 @@ header{position:sticky;top:0;z-index:9;background:var(--bar);-webkit-backdrop-fi
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin-top:14px}
 .duo>div{background:var(--chip);border-radius:14px;padding:12px}
 .duo .row{justify-content:flex-start;margin-top:6px;flex-wrap:nowrap}
-.duo select{flex:1;min-width:0}
+.duo select{flex:1;min-width:0}.duo #nsp{flex:1 1 160px}
 .badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--soft)}
 .qrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .qrow>span:first-child{min-width:0;overflow-wrap:anywhere}
@@ -222,3 +222,6 @@ header[hidden]{display:none}.sw{display:flex;flex-direction:row;color:inherit;fo
 .mdl.shd{max-width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto}.mdl.shd h2{margin:0 0 8px}.mdl.shd textarea{margin:8px 0;font-size:16px}.mdl.shd .mu{font-size:14px}.shr{color:var(--bad,#b3261e);font-size:15px}.shr:empty{display:none}a.b{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 #inb{border:2px solid var(--accent)}
 .mdl.shd input[type=checkbox]{width:24px;margin:0}.mdl.shd label.in{justify-content:center;text-align:left}
+/* Modelli, scheda e timer */
+.ct .p3{pointer-events:none}.ct.off>.p3,.ct.off>b{opacity:.4}.ct.ed select{min-width:0;width:100%;border-width:2px;padding:4px 6px;font-size:14px}
+#tmr{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:8px;background:#15382a;color:#fff;border-radius:22px;padding:10px 14px 10px 22px;box-shadow:0 10px 30px #0006}#tmr b{font-size:clamp(40px,6vw,84px);line-height:1;font-variant-numeric:tabular-nums}#tmr.fine{background:#a83a00}

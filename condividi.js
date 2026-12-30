@@ -27,15 +27,17 @@ function sano(o,full){
  L('ann',(x,i)=>({id:id(x,'a',i),title:sTx(x.title,120)||'Annuncio',text:sTx(x.text,1000),ic:sTx(x.ic,16).replace(/[<>&"'\w]/g,'')||'📣',st:ANST[x.st]?x.st:'festa'}));
  L('teachers',(x,i)=>{const l=ob(x.look),k={};for(const c of ['sk','hc','cc','tr'])if(/^#[0-9a-f]{6}$/i.test(l[c]))k[c]=l[c];if(l.hs!==undefined)k.hs=nInt(l.hs,0,20);if(l.bd!==undefined)k.bd=l.bd?1:0;if(l.w)k.w=wornOk(l.w);return {id:id(x,'t',i),name:sTx(x.name,40)||'Maestro/a',ic:['👩‍🏫','👨‍🏫','🧑‍🏫','🧙‍♀️','🧙‍♂️','🦸'].includes(x.ic)?x.ic:'👩‍🏫',show:!!x.show,...(x.walk?{walk:true}:{}),...(Object.keys(k).length?{look:k}:{})}});
  if(Array.isArray(o.dx))r.dx=[...new Set(o.dx.filter(decOk))];
- if(o.shop)r.shop={price:Object.fromEntries(Object.entries(ob(ob(o.shop).price)).filter(([k,v])=>accOk(k)&&+v>=0&&+v<1000).map(([k,v])=>[k,Math.round(+v)])),hide:[...new Set(lst(ob(o.shop).hide).filter(accOk))]};
+ if(o.shop)r.shop={price:Object.fromEntries(Object.entries(ob(ob(o.shop).price)).filter(([k,v])=>accOk(k)&&+v>=0&&+v<1000).map(([k,v])=>[k,Math.round(+v)])),hide:[...new Set(lst(ob(o.shop).hide).filter(accOk))],rar:Object.fromEntries(Object.entries(ob(ob(o.shop).rar)).filter(([k,v])=>accOk(k)&&RAR[v]).map(([k,v])=>[k,+v])),nosp:[...new Set(lst(ob(o.shop).nosp).filter(i=>Number.isInteger(i)&&SPEC[i]))]};
  if(o.au!==undefined)r.au=o.au!==false;return r;
 }
 const nuovo=(x,p)=>Object.assign(JSON.parse(JSON.stringify(x)),{id:p+Date.now()+Math.floor(Math.random()*1e6)});
 const clsName=()=>cur0().name||'Classe';
+// Appunti, assenze e gruppi restano al docente: non partono mai con una copia.
+const kidsPub=()=>S.kids.map(({note,abs,g,...k})=>k);
 // Cosa si può mandare: [titolo, contenuto]. Con un id manda solo quell’elemento.
-const PK={kits:['Kit',()=>KS()],quiz:['Quiz e questionari',()=>S.quiz],ev:['Eventi',()=>S.ev.map(e=>({...e,given:false}))],ann:['Annunci',()=>S.ann],dx:['Decorazioni',()=>S.dx],shop:['Prezzi del negozio',()=>S.shop],all:['Tutto della classe, senza alunni']};
+const PK={kits:['Kit',()=>KS()],quiz:['Quiz e questionari',()=>S.quiz],ev:['Eventi',()=>S.ev.map(e=>({...e,given:false}))],ann:['Annunci',()=>S.ann],dx:['Decorazioni',()=>S.dx],shop:['Modelli, prezzi e rarità',()=>S.shop],all:['Tutto della classe, senza alunni']};
 function packOf(w,id,kids=true){
- if(w==='classe')return {title:`Classe “${clsName()}”`,kind:'classe',o:{t:'zoo-classe',v:1,name:clsName(),...(kids?{kids:S.kids}:{}),quiz:S.quiz,ev:S.ev,dx:S.dx,teachers:S.teachers,kits:KS(),ann:S.ann,shop:S.shop,au:S.au}};
+ if(w==='classe')return {title:`Classe “${clsName()}”`,kind:'classe',o:{t:'zoo-classe',v:1,name:clsName(),...(kids?{kids:kidsPub()}:{}),quiz:S.quiz,ev:S.ev,dx:S.dx,teachers:S.teachers,kits:KS(),ann:S.ann,shop:S.shop,au:S.au}};
  const o={t:'zoo-pack',v:1,da:clsName()};if(id){const x=PK[w][1]().find(y=>y.id===id);o[w]=[x];return {title:{kits:'Kit',quiz:x.home?'Questionario':'Quiz',ev:'Evento',ann:'Annuncio'}[w]+` “${x.title||x.name}”`,kind:'pack',o}}
  for(const k of w==='all'?['kits','quiz','ev','ann','dx','shop']:[w])o[k]=PK[k][1]();return {title:w==='all'?`Tutto di “${clsName()}”, senza alunni`:`${PK[w][0]} di “${clsName()}”`,kind:'pack',o};
 }
@@ -49,7 +51,7 @@ function addPack(o){
  if(o.t==='zoo-classe'){const n=(sTx(o.name,70)||'Classe')+' (copia)',s=fix({...mk(),...sano(o,true)});if(DB.kitMode==='global')s.kits.forEach(addKit);DB.list.push({id:'c'+Date.now(),name:n,state:s});return `✅ Aggiunta la classe “${esc(n)}”`}
  const r=sano(o),n=[],W={kits:['kit','kit'],quiz:['quiz','quiz'],ev:['evento','eventi'],ann:['annuncio','annunci']};
  for(const k in W){let m=0;lst(r[k]).forEach(x=>{if(k==='kits'){if(addKit(x))m++}else if(k!=='quiz'||x.qs.length){S[k].push(nuovo(x,{quiz:'z',ev:'e',ann:'a'}[k]));m++}});if(m)n.push(m+' '+W[k][m>1?1:0])}
- const d=lst(r.dx).filter(e=>!S.dx.includes(e));if(d.length){S.dx=S.dx.concat(d);n.push('decorazioni')}if(r.shop){S.shop=r.shop;n.push('prezzi del negozio')}
+ const d=lst(r.dx).filter(e=>!S.dx.includes(e));if(d.length){S.dx=S.dx.concat(d);n.push('decorazioni')}if(r.shop){S.shop=r.shop;n.push('modelli, prezzi e rarità')}
  return n.length?'✅ Aggiunto: '+n.join(', '):'Non c’era niente di nuovo da aggiungere';
 }
 /* ---------- finestra “Condividi” ---------- */
