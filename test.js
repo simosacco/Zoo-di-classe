@@ -79,6 +79,8 @@ export default async()=>{
   click('cgout');press('Esci e toglile');await wait(80);
   t('uscita: salvata online e tolta dal computer',srv.cls.srv1.data.kids[0].stars===12&&g("!USER&&DB.list.length===1&&!DB.list[0].cid"));
   t('abbonamenti: il conto dello sconto torna',g(`TIER.map(t=>t.p+':'+t.r.reduce((s,r)=>s+r[1],0)).join()==='2:0,18:18,80:80'`));
+  t('invito: dopo 10 minuti, poi ogni 30',g(`Array.from({length:80},(_,i)=>i+1).filter(invDue).join()==='10,40,70'`));
+  {g(`S.view='guida';CL.ses=true;CL.sup=null;render()`);const H=()=>document.querySelector('#ad').hidden,I=()=>document.querySelector('#inv').hidden;t('annunci del sito visibili al docente',!H()&&/Annuncio di Zoo/.test(document.querySelector('#ad').textContent));g(`invite()`);t('invito visibile',!I());g(`DB.pub=true;render()`);t('alla LIM niente annunci né inviti',H()&&I());g(`DB.pub=false;CL.sup={level:'x'};render();`);t('con l’abbonamento niente annunci',H()&&!g(`promoOk()`));g(`CL.sup=null;render()`)}
   const bad=[];for(const v of ['classe','scheda','isola','catalogo','quiz','compiti','riepilogo','kit','scambi','alunni','classi','guida','sostieni','legal']){g(`S.view='${v}';S.ged=true;S.me=S.teachers[0].id;S.sel=(S.kids[0]||{}).id;S.kl=true;catS().ed=true;render()`);t('pagina '+v,document.querySelector('#app').textContent.length>40);document.querySelectorAll('#app button,#app input,#app select,#app textarea,#app img').forEach(e=>{const l=e.tagName==='IMG'?e.hasAttribute('alt'):e.getAttribute('aria-label')||(e.labels&&e.labels.length)||/[a-zà-ú0-9]{2}|\d/i.test(e.textContent)&&e.tagName==='BUTTON';if(!l)bad.push(v+':'+(e.id||e.dataset.a||e.tagName))})}
  // novità v11
  {// risposte come le danno davvero le IA: grassetti, elenchi, commenti, numeri all’italiana, tagliate a metà

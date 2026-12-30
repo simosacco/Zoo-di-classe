@@ -89,7 +89,7 @@ const TOUR=[
 {v:'classi',s:".card:has([data-a='cpin'])",t:'Il PIN',x:'Il PIN è un numero di 4 cifre che scegli tu. Serve a togliere il blocco dopo aver mostrato lo schermo ai bambini.'},
 {c:'Davanti ai bambini',v:'classe',s:'#lk',t:'Mostra alla classe',x:'Prima di proiettare premi il lucchetto: spariscono livelli, stelle e tutti i tuoi comandi. Per tornare ai comandi premi “Sblocca” e scrivi il PIN.'},
 {v:'classe',s:'#snd',t:'Musica e suoni',x:'La nota musicale apre quattro canzoncine che si ripetono, il volume e i versi degli animali. La musica parte solo quando la scegli.'},
-{v:'sostieni',s:'.tiers',t:'Sostenere il sito',x:'Il sito è gratuito. Chi vuole può sostenerlo: l’abbonamento toglie soltanto la pubblicità dalle pagine del docente. Gli alunni non vedono mai pubblicità.'},
+{v:'sostieni',s:'.tiers',t:'Sostenere il sito',x:'Il sito è gratuito. Chi vuole può sostenerlo: l’abbonamento toglie soltanto gli annunci dalle pagine del docente. Gli alunni non vedono mai annunci.'},
 {v:'legal',s:'#app .card',t:'Privacy e dati',x:'In fondo a ogni pagina trovi le informazioni sulla privacy. Qui puoi salvare una copia dei dati o cancellarli tutti.'},
 {v:'guida',s:'#app .card',t:'Hai finito!',x:'Ora conosci tutto il sito. Puoi ricominciare questa guida quando vuoi, dalla pagina Guida. Premi “Fine” per tornare alle tue classi.'}
 ];

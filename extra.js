@@ -88,29 +88,56 @@ const tierCard=(t,b)=>{const full=t.r.length?t.r[0][1]:0,ok=b&&(!t.shop||CFG0.bm
  return `<section class='card ctr'><div style='font-size:52px;line-height:1.2'>${t.e}</div><h3>${t.n}</h3><p class='pr'><b>${t.p} €</b> ${t.u}</p>${full?`<p class='badge'>Risparmi ${full-t.p} €</p><div class='conto'>${t.r.map(r=>`<div><span>${r[0]}</span><b>${r[1]<0?'− '+-r[1]:r[1]} €</b></div>`).join('')}<div class='tot'><span>Paghi</span><b>${t.p} €</b></div></div>`:''}<p class='mu'>${t.x}</p>${ok?`<a class='b p' target='_blank' rel='noopener' href='${b}/${t.shop?'e/'+CFG0.bmc5:'membership'}'>Scegli</a>${t.h?`<p class='mu'><small>${t.h}</small></p>`:''}`:`<button class='b' disabled>Presto disponibile</button>`}</section>`};
 function sostieni(){
  const b=/^https:\/\/(www\.)?buymeacoffee\.com\/[\w.-]+$/.test(CFG0.bmc||'')?CFG0.bmc:'',s=typeof CL!=='undefined'&&CL.sup;
- return `<section class='card ctr'><h2>Sostieni Zoo di classe</h2><p>Il sito è gratuito e completo per tutti. L’abbonamento toglie la pubblicità dalle tue pagine: è l’unica differenza. È uno solo, scegli tu ogni quanto pagarlo.</p>${s?`<p class='badge'>💚 Grazie! Il tuo abbonamento è attivo: niente pubblicità.${Date.parse(s.until)?` Hai pagato fino al ${new Date(s.until).toLocaleDateString('it-IT')}.`:''}</p>`:''}${CFG0.ads&&CFG0.ads.on?'':`<p class='ro'><b>Oggi il sito non mostra ancora nessuna pubblicità.</b> Se ti abboni adesso è solo per sostenere il progetto: per ora non cambia niente nelle tue pagine.</p>`}</section>
+ return `<section class='card ctr'><h2>Sostieni Zoo di classe</h2><p>Il sito è gratuito e completo per tutti. L’abbonamento toglie dalle tue pagine gli annunci e gli inviti a sostenere il sito: è l’unica differenza. È uno solo, scegli tu ogni quanto pagarlo.</p>${s?`<p class='badge'>💚 Grazie! Il tuo abbonamento è attivo: niente annunci.${Date.parse(s.until)?` Hai pagato fino al ${new Date(s.until).toLocaleDateString('it-IT')}.`:''}</p>`:''}</section>
 <div class='tiers'>${TIER.map(t=>tierCard(t,b)).join('')}</div>
-<section class='card ctr'><h3>☕ Preferisci una donazione?</h3><p>Una volta sola, dell’importo che vuoi. Non toglie la pubblicità, ma aiuta il sito a crescere.</p>${b?`<a class='b' target='_blank' rel='noopener' href='${b}'>Offri un caffè</a>`:`<button class='b' disabled>Presto disponibile</button>`}</section>
-<section class='card'><b>Come funziona</b><p>I pagamenti si fanno su Buy Me a Coffee: noi non vediamo mai la tua carta. Usa <b>la stessa email</b> con cui accedi qui con Google: è così che il sito riconosce l’abbonamento. Se paghi ogni mese o ogni anno si rinnova da solo finché non lo disdici: puoi farlo quando vuoi da Buy Me a Coffee, e la pubblicità resta spenta fino alla fine del periodo pagato. Quello da 5 anni finisce da solo. Se il sito chiudesse prima, ti restituiamo la parte non usata.</p><p class='mu'>Gli alunni non vedono mai pubblicità, con o senza abbonamento.</p></section>
+<section class='card ctr'><h3>☕ Preferisci una donazione?</h3><p>Una volta sola, dell’importo che vuoi. Non toglie gli annunci, ma aiuta il sito a crescere.</p>${b?`<a class='b' target='_blank' rel='noopener' href='${b}'>Offri un caffè</a>`:`<button class='b' disabled>Presto disponibile</button>`}</section>
+<section class='card'><b>Come funziona</b><p>I pagamenti si fanno su Buy Me a Coffee: noi non vediamo mai la tua carta. Usa <b>la stessa email</b> con cui accedi qui con Google: è così che il sito riconosce l’abbonamento. Se paghi ogni mese o ogni anno si rinnova da solo finché non lo disdici: puoi farlo quando vuoi da Buy Me a Coffee, e gli annunci restano spenti fino alla fine del periodo pagato. Quello da 5 anni finisce da solo. Se il sito chiudesse prima, ti restituiamo la parte non usata.</p><p class='mu'>Oggi gli annunci sono quelli del sito stesso; in futuro potranno esserci anche quelli di Google. Con l’abbonamento non vedi né gli uni né gli altri. Gli alunni non vedono mai annunci, con o senza abbonamento.</p></section>
 <section class='card'><b>Ci hai ripensato?</b><p>Entro 14 giorni dal pagamento di un abbonamento puoi recedere senza dare spiegazioni: ti restituiamo tutto.</p><button class='b' data-a='jrec'>Recedere dal contratto qui</button><p class='mu'>Le regole complete sono nei <a href='termini.html#abbonamenti'>Termini d’uso</a>.</p></section>`;
 }
-// Pubblicità: solo in fondo a tre pagine del docente, mai alla LIM, sull’isola, nei quiz o nella pagina degli alunni.
-// Sta fuori da #app perché ogni clic ridisegna la pagina: così l’annuncio non si ricarica.
+// Annunci: solo in fondo a tre pagine del docente, mai alla LIM, sull’isola, nei quiz o nella pagina degli alunni.
+// Stanno fuori da #app perché ogni clic ridisegna la pagina: così l’annuncio di Google non si ricarica.
 const CFG0=window.ZOO_CONFIG||{};let _ad=false;
-const adOk=()=>['classi','guida','legal'].includes(S.view)&&!DB.pub&&!S.fs&&!TO&&(typeof CL==='undefined'||!cloudOn()||CL.ses&&!CL.sup&&(!USER||CL.supOk));
+// Chi non vede né annunci né inviti: chi ha l’abbonamento, la classe alla LIM, la guida passo passo.
+const promoOk=()=>!DB.pub&&!S.fs&&!TO&&(typeof CL==='undefined'||!cloudOn()||CL.ses&&!CL.sup&&(!USER||CL.supOk));
+const adOk=()=>['classi','guida','legal'].includes(S.view)&&promoOk();
+const HOUSE=[['🦁','Pagine più pulite','Con 2 € al mese, o 18 € all’anno, gli annunci spariscono dalle tue pagine.','Togli gli annunci','sostieni'],['☕','Ti è utile Zoo di classe?','Una piccola donazione aiuta a tenerlo gratuito per tutti i docenti.','Come donare','sostieni'],['💡','Che cosa ti manca?','Un’idea, un problema, un complimento: il tuo messaggio arriva a chi crea il sito.','Scrivi un messaggio','']];
+let _hn=Math.floor(Math.random()*HOUSE.length);
 function ads(){
- const e=document.getElementById('ad'),A=CFG0.ads||{},ok=adOk();e.hidden=!ok;if(!ok||_ad)return;_ad=true;
- if(!A.on||!A.client||!A.slot){e.innerHTML=`<p class='mu ctr'>Zoo di classe è gratuito. Se ti è utile, <button class='lnk' data-a='view' data-v='sostieni'>puoi sostenerlo</button>.</p>`;return}
+ const e=document.getElementById('ad'),A=CFG0.ads||{},ok=adOk();e.hidden=!ok;if(!promoOk()||S.view==='sostieni')$('#inv').hidden=true;if(!ok||_ad===true)return;
+ if(!A.on||!A.client||!A.slot){if(_ad===S.view)return;_ad=S.view;const h=HOUSE[_hn++%HOUSE.length]; // un annuncio diverso a ogni cambio pagina
+  e.innerHTML=`<small class='mu'>Annuncio di Zoo di classe · <button class='lnk' data-a='view' data-v='sostieni'>togli gli annunci</button></small><div class='had'><span aria-hidden='true'>${h[0]}</span><div><b>${h[1]}</b><p>${h[2]}</p></div><button class='b p' data-a='${h[4]?'view':'jfb'}' data-v='${h[4]}'>${h[3]}</button></div>`;return}
+ _ad=true;
  // Il messaggio per il consenso è quello certificato di Google (AdSense → Privacy e messaggi) e arriva con questo script.
  e.innerHTML=`<small class='mu'>Pubblicità · <button class='lnk' data-a='view' data-v='sostieni'>toglila</button></small><ins class='adsbygoogle' style='display:block;height:100px' data-ad-client='${esc(A.client)}' data-ad-slot='${esc(A.slot)}' data-full-width-responsive='false'></ins>`;
  const q=window.adsbygoogle=window.adsbygoogle||[];q.requestNonPersonalizedAds=1;q.push({});const s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+encodeURIComponent(A.client);s.onerror=()=>e.hidden=true;document.head.append(s);
 }
-// Recesso in due passi (dati, poi conferma): parte un’email già scritta, che resta anche nella posta inviata di chi recede.
-function recesso(){
- const o=document.createElement('dialog');o.className='mdl shd';o.innerHTML=`<h2>Recedere dal contratto</h2><label for='rcn'>Nome e cognome</label><input id='rcn' autocomplete='name' maxlength='80'><label for='rce'>Email usata per l’abbonamento</label><input id='rce' type='email' autocomplete='email' maxlength='120' value='${esc(typeof USER!=='undefined'&&USER?USER.email:'')}'><p role='alert' class='shr'></p><p class='mu'>Si apre un’email già scritta: inviala così com’è. Ne conservi una copia nella posta inviata e ricevi una conferma dal responsabile del sito. Il rimborso arriva entro 14 giorni, con lo stesso metodo di pagamento.</p><div class='row'><button class='b p' data-k='y'>Conferma il recesso</button><button class='b' data-k='n'>Annulla</button></div>`;
- const q=s=>o.querySelector(s),end=()=>{o.close();o.remove()};o.addEventListener('cancel',end);q("[data-k='n']").onclick=end;
- q("[data-k='y']").onclick=()=>{const n=q('#rcn').value.trim(),e=mails(q('#rce').value).ok[0];if(!n||!e){q('.shr').textContent='Scrivi il nome e l’email usata per l’abbonamento.';return}location.href='mailto:simon.saccomani@gmail.com?subject='+encodeURIComponent('Recesso dall’abbonamento a Zoo di classe')+'&body='+encodeURIComponent(`Con la presente comunico il recesso dal contratto di abbonamento a “Zoo di classe” concluso su Buy Me a Coffee.\n\nNome: ${n}\nEmail dell’abbonamento: ${e}\nData e ora: ${new Date().toLocaleString('it-IT')}`);end()};
+// Invito vicino al titolo: dopo 10 minuti di uso, poi ogni 30. Mai mentre si lavora su isola, quiz o una finestra aperta.
+const INV=[['💚','Ti piace Zoo di classe? Con un piccolo aiuto resta gratuito per tutti.','Come aiutare'],['🌱','Preferisci pagine senza annunci? Bastano 2 € al mese.','Toglili'],['☕','Se il sito ti fa risparmiare tempo, puoi offrirci un caffè. Grazie!','Offri un caffè']];
+let _use=0,_in=0;
+const invDue=m=>m>=10&&(m-10)%30===0;
+function invite(){const e=$('#inv'),v=INV[_in++%INV.length];e.innerHTML=`<span aria-hidden='true'>${v[0]}</span><p>${v[1]}</p><button class='b p' data-a='view' data-v='sostieni'>${v[2]}</button><button class='b' data-a='jinx' aria-label='Chiudi il messaggio'>✕</button>`;e.hidden=false}
+setInterval(()=>{if(document.hidden||!promoOk())return;if(invDue(_use+1)&&(['quiz','isola','sostieni'].includes(S.view)||document.querySelector('dialog[open]')))return;if(invDue(++_use))invite()},6e4);
+// Finestra con campi: ok(cerca) restituisce il testo d’errore, oppure niente se è andata bene.
+function formDlg(html,yes,ok,done){
+ const o=document.createElement('dialog');o.className='mdl shd';o.innerHTML=html+`<p role='alert' class='shr'></p><div class='row'><button class='b p' data-k='y'>${yes}</button><button class='b' data-k='n'>Annulla</button></div>`;
+ const q=s=>o.querySelector(s),end=()=>{o.close();o.remove()},y=q("[data-k='y']");o.addEventListener('cancel',end);q("[data-k='n']").onclick=end;
+ y.onclick=async()=>{y.disabled=true;q('.shr').textContent='';let err;try{err=await ok(q)}catch(x){err='Non riesco a inviarlo. Controlla la connessione e riprova, oppure scrivi a simon.saccomani@gmail.com.'}if(err){q('.shr').textContent=err;y.disabled=false;return}end();note(done)};
  document.body.append(o);o.showModal();
+}
+const sendRpc=async(n,a)=>{if(!sb)throw 0;const r=await sb.rpc(n,a);if(!r.error)return;if(r.error.code==='P0001')return r.error.message;throw 0};
+const myMail=()=>esc(typeof USER!=='undefined'&&USER?USER.email:'');
+function feedback(){
+ const from=S.view;
+ formDlg(`<h2>Scrivi a chi crea il sito</h2><label for='fbk'>Che cosa vuoi dire?</label><select id='fbk'><option value='idea'>💡 Ho un’idea</option><option value='problema'>🐞 Qualcosa non funziona</option><option value='domanda'>❓ Ho una domanda</option><option value='complimento'>💚 Un complimento</option><option value='altro'>✉️ Altro</option></select><label for='fbt'>Messaggio</label><textarea id='fbt' rows='6' maxlength='3000' placeholder='Scrivi liberamente. Non mettere nomi o dati degli alunni.'></textarea><label for='fbe'>La tua email, se vuoi una risposta (facoltativa)</label><input id='fbe' type='email' autocomplete='email' maxlength='120' value='${myMail()}'><p class='mu'>Insieme al messaggio arrivano la pagina in cui sei, la versione del sito, il tipo di browser e la grandezza dello schermo. <a href='privacy.html#messaggi' target='_blank'>Come usiamo questi dati</a></p>`,'Invia',
+  q=>{const t=q('#fbt').value.trim(),e=q('#fbe').value.trim();if(t.length<3)return 'Scrivi il messaggio.';if(e&&!mails(e).ok[0])return 'L’email non è scritta bene.';
+   return sendRpc('send_feedback',{p_kind:q('#fbk').value,p_text:t,p_email:e||null,p_info:document.querySelector('.foot').textContent.slice(0,17)+' · pagina '+from+' · '+innerWidth+'x'+innerHeight+' · '+navigator.userAgent.slice(0,180)})},
+  'Grazie! Il tuo messaggio è stato inviato.');
+}
+// Recesso in due passi (dati, poi conferma). La ricevuta arriva per email; se l’email non è tra gli abbonati risponde il responsabile.
+function recesso(){
+ formDlg(`<h2>Recedere dal contratto</h2><label for='rcn'>Nome e cognome</label><input id='rcn' autocomplete='name' maxlength='80'><label for='rce'>Email usata per l’abbonamento</label><input id='rce' type='email' autocomplete='email' maxlength='120' value='${myMail()}'><p class='mu'>Ricevi una conferma a questa email. Il rimborso arriva entro 14 giorni, con lo stesso metodo di pagamento.</p>`,'Conferma il recesso',
+  q=>{const n=q('#rcn').value.trim(),e=mails(q('#rce').value).ok[0];if(!n||!e)return 'Scrivi il nome e l’email usata per l’abbonamento.';return sendRpc('send_withdrawal',{p_name:n,p_email:e})},
+  'Abbiamo ricevuto il tuo recesso. Ti arriva una conferma per email; se non la vedi entro un giorno, controlla lo spam o scrivi a simon.saccomani@gmail.com.');
 }
 /* ---------- azioni ---------- */
 function extraAct(a,d){
@@ -143,6 +170,8 @@ function extraAct(a,d){
  else if(a==='jpay'){const k=S.kids.find(x=>x.id===d.id),q=S.asg.find(x=>x.id===d.x);if(k&&q&&!(q.paid||[]).includes(k.id)){addSt(k,+q.stars);q.paid=(q.paid||[]).concat(k.id);lg(k.nick+': +'+q.stars+' ⭐ per “'+q.title+'”')}}
  else if(a==='jtour'){tourOn();return false}
  else if(a==='jrec'){recesso();return false}
+ else if(a==='jfb'){feedback();return false}
+ else if(a==='jinx'){$('#inv').hidden=true;return false}
 }
 document.addEventListener('change',e=>{const t=e.target,q=t.dataset;
  if(q.pr){const a=AL.find(x=>x[0]===q.pr),n=Math.round(+t.value),p={...S.shop.price};if(!(t.value!==''&&n>=0&&n<1000)){t.value=priceOf(a);return}if(n===a[3])delete p[q.pr];else p[q.pr]=n;S.shop={...S.shop,price:p};save()}

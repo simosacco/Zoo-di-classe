@@ -6,7 +6,7 @@
 window.ZOO_CONFIG = {
   url: 'https://xbxjpwtoixwdedlwbivh.supabase.co',   // esempio: 'https://abcdefghijk.supabase.co'
   key: 'sb_publishable_FQn8ugEA-IkL_R3QOkDr4Q_iw6E85_5',    // esempio: 'eyJhbGciOi...'  oppure  'sb_publishable_...'
-  // Pubblicità (solo pagine del docente). Resta spenta finché on è false: accendila dopo l’approvazione di AdSense,
+  // Pubblicità di Google (solo pagine del docente). Finché on è false, negli stessi spazi ci sono gli annunci del sito. Accendila dopo l’approvazione di AdSense,
   // insieme ai testi su pubblicità e cookie in privacy.html e termini.html e alla Content-Security-Policy in _headers.
   ads: { on: false, client: 'ca-pub-4185729878584687', slot: '5221462389' },
   // Pagina Buy Me a Coffee per abbonamenti e donazioni, es. 'https://buymeacoffee.com/nome'. Vuoto = “Presto disponibile”.

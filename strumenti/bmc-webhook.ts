@@ -16,7 +16,7 @@ async function fiveYears(e: any, email: string, at: number) {
     return new Response(r.ok ? "ok" : "riprova", { status: r.ok ? 200 : 500 });
   }
   if (d.status !== "succeeded") return new Response("non pagato");
-  const a = await fetch(base + "?on_conflict=email", { method: "POST", headers: { ...head, prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ email, level: "Custode del regno", status: "canceled", updated_at: bought }) });
+  const a = await fetch(base + "?on_conflict=email", { method: "POST", headers: { ...head, prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ email, level: "Custode dello Zoo", status: "canceled", updated_at: bought }) });
   if (!a.ok) return new Response("riprova", { status: 500 });
   const r = await patch("&or=" + encodeURIComponent(`(prepaid_until.is.null,prepaid_until.lt."${end}")`), end);
   return new Response(r.ok ? "ok" : "riprova", { status: r.ok ? 200 : 500 });
@@ -37,6 +37,8 @@ Deno.serve(async (req: Request) => {
   if (!email || !at) return new Response("dati mancanti", { status: 400 });
   if (shop) return fiveYears(e, email, at);
   const when = new Date(at * 1000).toISOString(), end = Number(d.current_period_end);
+  // Chi paga ogni anno riceve l’avviso prima del rinnovo (mail_take nel database), a meno che abbia già disdetto.
+  const yearly = (d.duration_type === "year" || end - Number(d.current_period_start) > 300 * 86400) && String(d.cancel_at_period_end) !== "true";
   const old = await fetch(base + "?select=updated_at&email=eq." + encodeURIComponent(email), { headers: head });
   if (!old.ok) return new Response("riprova", { status: 500 });
   const [o] = await old.json();
@@ -44,7 +46,7 @@ Deno.serve(async (req: Request) => {
   const off = e.type === "membership.cancelled" || d.status !== "active" || String(d.paused) === "true";
   const r = await fetch(base + "?on_conflict=email", {
     method: "POST", headers: { ...head, prefer: "resolution=merge-duplicates" },
-    body: JSON.stringify({ email, sub_id: String(d.id ?? ""), level: d.membership_level_name ?? null, status: off ? "canceled" : "active", until: end ? new Date(end * 1000).toISOString() : null, updated_at: when }),
+    body: JSON.stringify({ email, sub_id: String(d.id ?? ""), level: d.membership_level_name ?? null, yearly, status: off ? "canceled" : "active", until: end ? new Date(end * 1000).toISOString() : null, updated_at: when }),
   });
   // Come scritto nella privacy: gli abbonamenti finiti da più di un anno si cancellano, ma mai quelli di 5 anni ancora validi.
   const year = new Date(Date.now() - 365 * 864e5).toISOString();
