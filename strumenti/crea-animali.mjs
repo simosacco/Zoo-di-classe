@@ -1,4 +1,5 @@
 // Scolpisce gli animali e le creature e li salva in ../modelli. Uso: node strumenti/crea-animali.mjs [nome…]
+// Con --misure rifà solo i punti di aggancio degli accessori, senza toccare i modelli.
 // Ogni animale è un insieme di forme morbide fuse insieme (campo di distanza), con colori e ossa.
 import { gzipSync } from 'node:zlib';
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
@@ -134,6 +135,44 @@ function build(name, A, lo_ = '') {
   console.log(name.padEnd(10), nv, 'vertici', (buf.length / 1024 | 0) + ' KB');
   return { gait: A.gait, bones: bones.map(b => [b[0], b[1], rr(b[2])]), tall: R(hi[1] - .1), wide: R(Math.max(hi[0], -lo[0]) - .1), long: [R(lo[2] + .1), R(hi[2] - .1)],
     at: { hat: { p: rr(add(top, [0, h.hy || 0, 0])), s: R(h.r / .4), rx: h.hrx || 0 }, eyes: { p: rr(mul(add(eyes[0], eyes[1]), .5)), w: R(Math.abs(eyes[0][0])), r: e.r * (e.white ? 1.3 : 1) , d: R(front(0, mix(eyes[0][1], eyes[1][1], .5))[2]) }, neck: A.neck, back: bk } };
+}
+
+/* ---------- misure per gli accessori ---------- */
+// Tutto quello che serve a zoo3d.js per adattare da solo cappelli, collane e oggetti da schiena a ogni corpo.
+const NECK = { balena: { p: [0, .5, -.1], rx: 1.0 }, slime: { p: [0, .37, 0], rx: .2 }, robot: { p: [0, .73, 0], rx: .3, w: .29, l: .3 }, coccinella: { p: [0, .5, .2], rx: 1.05 }, fantasma: { p: [0, .62, 0], rx: .12 }, polpo: { p: [0, .54, 0], rx: .1 }, leone: { p: [0, .62, .22], rx: .65, w: .36, l: .36 }, unicorno: { p: [0, .74, .155], rx: .5, w: .25, l: .25 }, zebra: { p: [0, .74, .155], rx: .5, w: .25, l: .25 } };
+function misure(name, A) {
+  const pr = mirror(A.p).map(q => q.rot ? { ...q, M: rotM(q.rot) } : q), R = v => Math.round(v * 1000) / 1000, vol = q => q.t === 1 ? 0 : q.r[0] * q.r[1] * q.r[2], mid = q => q.r.slice().sort((a, b) => a - b)[1], thin = q => q.t === 1 ? Math.min(q.r1, q.r2) < .07 : Math.min(...q.r) < .056;
+  const heads = pr.filter(q => q.b === 'head').sort((a, b) => vol(b) - vol(a)), sk = heads[0], stalk = !!A.eye.at;
+  // Orecchie, corna, antenne, ciuffi e occhi sporgenti, ciascuno come capsula [da, a, raggi].
+  const ap = [], isAp = new Set();
+  for (const q of pr) {
+    if (!/^(head|ear)/.test(q.b) || q === sk) continue; let a, z, r1, r2;
+    if (q.t === 1) [a, z, r1, r2] = [q.a, q.z, q.r1, q.r2]; else { if (q.b === 'head' && mid(q) > .085 && !stalk) continue; const i = q.r.indexOf(Math.max(...q.r)), u = [0, 0, 0], m = mid(q) * .85; u[i] = Math.max(0, q.r[i] - m * .6); const d = q.M ? mV(q.M, u) : u; [a, z, r1, r2] = [sub(q.c, d), add(q.c, d), m, m] }
+    if (Math.max(a[1] + r1, z[1] + r2) < sk.c[1] + sk.r[1] * .72 || (stalk && Math.min(a[1], z[1]) < sk.c[1])) continue; isAp.add(q); ap.push([...a, ...z, r1, r2].map(v => Math.round(v * 100) / 100));
+  }
+  // Profilo della testa dall’alto: altezza al centro e a .2 di lato, da .35 dietro a .35 davanti.
+  const fs = field(pr.filter(q => q.b === 'head' && !isAp.has(q) && !(q.t !== 1 && Math.min(...q.r) < .05 && q !== sk))), hz = [], hx = [];
+  const down = (x, z) => { const p = trace(fs, [x, 3, z], [0, -1, 0]); return p[1] > .1 && fs(p) < .02 ? p[1] : 0 };
+  for (let i = -7; i <= 7; i++) { hz.push(R(down(0, sk.c[2] + i * .05))); hx.push(R(down(.2, sk.c[2] + i * .05))) }
+  const side = z => { const p = trace(fs, [2, sk.c[1], z], [-1, 0, 0]); return fs(p) < .02 ? Math.max(0, p[0]) : 0 };
+  // Collo: sezione del corpo nel piano del collare.
+  const nk = { ...A.neck, ...(NECK[name] || {}) }, fb = field(pr.filter(q => /^(body|head)$/.test(q.b) && !thin(q))), M = rotM([nk.rx, 0, 0]), ray = (t, c = nk.p) => { const d = mV(M, [Math.sin(t), 0, Math.cos(t)]); let k = 0; while (k < 1.2 && fb(add(c, mul(d, k))) < 0) k += .004; return k };
+  let c = nk.p; for (let i = 0; i < 4; i++) { const k = (ray(0, c) - ray(Math.PI, c)) / 2; if (!nk.w && (NECK[name] || Math.abs(k) < .12)) c = add(c, mV(M, [0, 0, k])) }
+  const cap = v => NECK[name] ? v : clamp(v, nk.r * .8, nk.r * 1.22), rw = nk.w || cap(Math.max(ray(Math.PI / 2, c), ray(Math.PI / 4, c) * .92)), rl = nk.l || cap((ray(0, c) + ray(Math.PI, c)) / 2);
+  // Inclinazione del petto sotto il collare: i ciondoli ci si appoggiano.
+  const F = add(c, mV(M, [0, 0, rl])), q = Math.min(.2, F[1] * .5), pz = trace(fb, [0, F[1] - q, 2], [0, 0, -1])[2], tilt = clamp(Math.atan2(pz - F[2], q), 0, .6); // se il petto rientra il ciondolo pende dritto
+  // Schiena: punto e pendenza veri della superficie.
+  const bk = A.back, fk = field(pr.filter(q => (q.b === 'body' || /polpo|slime/.test(name) && q.b === 'head') && !thin(q))), flat = bk.rx < -.8, th0 = -bk.rx, on = [0, Math.sin(th0), -Math.cos(th0)], up = [0, Math.cos(th0), Math.sin(th0)], p0 = flat ? [0, bk.p[1], Math.min(bk.p[2], -.24)] : bk.p, hit = u => trace(fk, add(p0, add(mul(on, 1.5), mul(up, u))), mul(on, -1));
+  const h = (flat ? [-.2, -.1, 0] : [-.13, 0, .13]).map(hit), a = h[0], z = h[2], th = Math.atan2(z[2] - a[2], z[1] - a[1]), cp = h[flat ? 2 : 1], tl = pr.filter(q => /^tail/.test(q.b)), ft = tl.length ? field(tl) : () => 9;
+  let L = .82; if (!flat) for (let y = cp[1]; y > .05; y -= .02) { const p = trace(ft, [0, y, -2.5], [0, 0, 1]); if (ft(p) < .02 && p[2] < cp[2] - .06) { L = clamp(cp[1] + .22 - y - .03, .42, .82); break } }
+  // Dorso dei quadrupedi a fette: [z, altezza, raggi a 0, .3, .6, .9, 1.2 radianti dall’asse ya]. I mantelli ci si appoggiano sopra.
+  const dr = [], ya = cp[1] - .3, fa = field(pr.filter(q => /^(body|leg)/.test(q.b))); if (flat) for (let i = 0; i < 9; i++) {
+    const zz = cp[2] + .15 - i * .08, p = trace(fk, [0, 3, zz], [0, -1, 0]); if (fk(p) > .02 || p[1] < cp[1] - .3) break;
+    dr.push([zz, Math.min(p[1], i > 1 ? 9 : cp[1] + .06), ...[0, .3, .6, .9, 1.2].map(a => Math.max(...[-.04, 0, .04].flatMap(e => [-.1, 0, .1].map(b => { const d = [Math.sin(a + b), Math.cos(a + b), 0], o = [0, ya, zz + e]; const h = trace(fa, add(o, mul(d, i < 2 && a < .5 ? .46 : 1.2)), mul(d, -1)); return fa(h) < .02 ? Math.max(.05, h[0] * d[0] + (h[1] - ya) * d[1]) : .05 }))))].map(R));
+  }
+  // Quanto è largo il corpo ogni 10 cm di altezza, dove si appoggiano i giochi.
+  const fl = field(pr), wd = Array.from({ length: 17 }, (_, i) => R(Math.max(...[-.05, .05, .15, .25, .35, .45, .55, .65].map(z => { const p = trace(fl, [3, .05 + i * .1, z], [-1, 0, 0]); return fl(p) < .02 ? p[0] : 0 }))));
+  return { sk: [...sk.c, ...sk.r].map(R).concat(sk.t === 2 ? 1 : 0), ap, hz, hx, sd: [side(sk.c[2] + .1), side(sk.c[2])].map(R), stalk: stalk ? 1 : 0, neck: { p: c.map(R), w: R(rw), l: R(rl), rx: nk.rx, t: R(tilt) }, back: { p: cp.map(R), th: R(th), flat: flat ? 1 : 0, ya: R(ya), s: bk.s, L: R(L), dr }, wd };
 }
 
 /* ---------- modelli base ---------- */
@@ -401,6 +440,6 @@ const spread = (n, c, r, f) => { for (let i = 0; i < n; i++) { const y = 1 - 2 *
 
 const ORDER = ['cane', 'gatto', 'coniglio', 'volpe', 'panda', 'leone', 'rana', 'unicorno', 'drago', 'dinosauro', 'pinguino', 'gufo', 'orso', 'tigre', 'mucca', 'scimmia', 'giraffa', 'tartaruga', 'polpo', 'elefante',
   'maiale', 'pecora', 'pulcino', 'pappagallo', 'lupo', 'koala', 'riccio', 'procione', 'lontra', 'coccodrillo', 'ippopotamo', 'rinoceronte', 'zebra', 'cervo', 'canguro', 'fenicottero', 'squalo', 'balena', 'ape', 'coccinella', 'lumaca', 'pipistrello', 'fenice', 'grifone', 'yeti', 'alieno', 'robot', 'fantasma', 'golem', 'slime'];
-const mf = new URL('animali.json', OUT), only = process.argv.slice(2), meta = existsSync(mf) ? JSON.parse(readFileSync(mf)) : {};
-for (const n of ORDER) if (!only.length || only.includes(n)) { meta[n] = build(n, S[n]); build(n, S[n], '.lo') }
+const mf = new URL('animali.json', OUT), solo = process.argv.includes('--misure'), only = process.argv.slice(2).filter(a => a[0] !== '-'), meta = existsSync(mf) ? JSON.parse(readFileSync(mf)) : {};
+for (const n of ORDER) if (!only.length || only.includes(n)) { if (!solo) { meta[n] = build(n, S[n]); build(n, S[n], '.lo') } meta[n].fit = misure(n, S[n]) }
 writeFileSync(mf, JSON.stringify(Object.fromEntries(ORDER.map(n => [n, meta[n]]))));

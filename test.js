@@ -1,4 +1,5 @@
 // Autocontrollo. Apri il sito in locale e nella console scrivi: await import('/test.js').then(m=>m.default())
+// Serve un server locale senza Content-Security-Policy, o con 'unsafe-eval': i test usano eval, che il sito pubblicato vieta.
 // Usa un database finto (da Supabase legge solo il listino pubblico) e alla fine rimette i dati del browser com'erano.
 export default async()=>{
  const g=(0,eval),out=[],saved=localStorage.getItem('zoo4'),wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -108,6 +109,7 @@ video:"CERCA: ciclo dell’acqua bambini\nNOTA: Spiega la pioggia\nLINK: https:/
  g("DB.pub=true;CL.inb={in:[{id:'s2',from:'x',kind:'pack',title:'x',at:0}],out:[]};render()");t('posta nascosta quando guarda la classe',!document.querySelector('#inb'));g('DB.pub=false;CL.inb=null;render()');
  g("S.view='classi';render()");{const own=document.querySelector("[data-a='cshare']")||(click('cup'),await wait(100),document.querySelector("[data-a='cshare']"));own.click();await wait(80);document.querySelector('#cie').value='c@x.it, d@x.it';click('cinv');await wait(80);t('invito a più email insieme',Array.isArray(srv.up)&&srv.up.map(x=>x.email).join()==='c@x.it,d@x.it'&&srv.up[0].role==='editor')}
  {const {Passi,touching}=await import('/passi.js'),{sizeFor,scaleFor,bodyOf}=await import('/isola-misure.js'),M=await fetch('/modelli/animali.json').then(r=>r.json()),W=new Passi(),n=30,F=sizeFor(n);W.world(5.6*F,-3.2*F,[],1);W.rest=()=>0;const L=Array.from({length:n},(_,i)=>{const p={};W.add(p,bodyOf(Object.values(M)[i*7%50],scaleFor(n)));return p});let hit=0,go=0;for(let i=0;i<1800;i++){W.tick(1/30);if(i%15===0){go+=L.filter(p=>p.trip).length;for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if(touching(L[a],L[b]))hit++}}t('isola con 30 animali: camminano senza scontrarsi ('+hit+' contatti)',hit<=3&&go>300)}
+ {const C=await import('/cosmetici3d.js'),{basic}=await import('/zoo3d.js'),T=await import('/vendor/three-0.188.min.js'),ko=[];for(const [id,,,,c] of g('AL')){if(!C.has(c,id)){ko.push(id);continue}const b=new T.Box3().setFromObject(C.makeHuman({ic:'👩‍🏫',look:{w:{[c]:id}}},basic()),true);if(![b.min.x,b.max.y,b.min.z].every(Number.isFinite))ko.push(id)}t('ogni accessorio esiste e si costruisce anche sul docente '+ko,!ko.length)}
  await g('cloudOut()');
  // novità v10
  g("Object.assign(S,fix(mk()));S.kids=[K0('a','Aria',0,1,5,[],{}),K0('b','Bea',1,1,0,[],{})];S.view='isola';S.ged=true;S.drafts={};render()");
@@ -140,6 +142,20 @@ video:"CERCA: ciclo dell’acqua bambini\nNOTA: Spiega la pioggia\nLINK: https:/
  t('unione: traguardo di due docenti sommato',M({gn:5},{gn:7},{gn:6}).gn===8);
  g("S.view='isola';S.lim={zoom:true,rot:true};render()");click('jlim',"[data-k='zoom']");g("S.fs=true;render()");t('LIM: zoom spento, rotazione accesa',!document.querySelector("[data-iz='in']")&&!!document.querySelector("[data-iz='l']"));g('S.fs=false');
  {const n0=g('DB.list.length');g('tourOn()');let ko=[];for(let i=0;i<g('TOUR.length');i++){g(`tourGo(${i})`);const s=g(`TOUR[${i}].s`);if(s&&!document.querySelector(s))ko.push(i)}g('tourOff()');t('guida passo passo: ogni passo trova il suo punto '+ko,!ko.length&&g('DB.list.length')===n0&&g('DB.cur')!=='tour')}
+ // sicurezza: un collega ostile riempie una classe condivisa di codice, campo per campo. Nessuna pagina deve eseguirlo.
+ {const X="x'\"><img class=evil src=x onerror=window.__evil=1>",ok3=window.Z3&&Z3.ok;if(ok3)Z3.ok=false;await g("onSess({user:{id:'u1',email:'a@b.it',user_metadata:{}}})");
+ const base=J(g("(()=>{const s=fix(mk()),z=demoQuiz();z.id='q1';return cData({...s,kids:[{...K0('a','Aria',3,12,5,['h2'],{hat:'h2'}),off:{hat:{x:1,y:2}},note:'n',g:1,abs:'2020-01-01'},K0('b','Bea',1,1,9,[],{})],quiz:[z],ev:[{id:'e1',name:'Ev',th:'day',deco:['🌳'],stars:1,acc:'h1',lv:1,gm:'start',given:false}],act:'e1',ann:[{id:'n1',title:'T',text:'x',ic:'📣',st:'festa'}],annAct:'n1',kits:[{id:'x1',name:'Kit',stars:1,lvl:1,accs:['h1'],deco:'🌳'}],log:[{t:1,x:'log'}],stu:{...s.stu,on:true},asg:[{id:'g1',kind:'quiz',quiz:'q1',title:'t',stars:2,min:50,due:'2027-01-01',note:'n'},{id:'g2',kind:'video',title:'v',vid:'dQw4w9WgXcQ',dur:60,stars:1},{id:'g3',kind:'attivita',title:'a',note:'n'}],shop:{price:{h1:2},hide:['h2'],rar:{h1:2},nosp:[1]},goal:{on:true,name:'G',ic:'🎉',kind:'stelle',target:9,gn:2,rew:'r',deco:'🎪'},days:{[dayK()]:{a:{stars:3,w1:3}}},teachers:[{id:'t1',name:'M',ic:'👩‍🏫',show:true,walk:true,look:{sk:'#ffffff',hs:1,w:{hat:'h1'}}}]})})()"));
+ const names=new Set(),walk=(v,k)=>{if(Array.isArray(v))v.forEach(x=>walk(x,k));else if(v&&typeof v==='object')Object.entries(v).forEach(([q,x])=>{names.add(q);walk(x,q)})};walk(base);
+ const swap=(v,k,w)=>Array.isArray(v)?v.map(x=>swap(x,k,w)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([q,x])=>w==='k'&&q===k?[q+X,x]:[q,w==='v'&&q===k?(Array.isArray(x)?x.map(()=>X):X):swap(x,k,w)])):v;
+ const holes=new Set();let nr=0;window.__evil=0;
+ for(const w of ['v','k'])for(const n of names){const data=swap(base,n,w);
+  for(const how of ['nuova','aggiornata']){srv.cls.ev={id:'ev',name:X,data,rev:nr+2};window.__c=J(srv.cls.ev);
+   try{g(how==='nuova'?"DB.list=[newEntry(__c,'editor')];DB.cur=DB.list[0].id;S=DB.list[0].state;0":"applyRemote(DB.list[0],__c);S=DB.list[0].state;0")}catch(e){continue}
+   if(how==='aggiornata'&&w==='k')continue;
+   for(const v of how==='aggiornata'?['classe','compiti','riepilogo']:['classe','scheda','isola','catalogo','quiz','compiti','riepilogo','kit','scambi','alunni','classi','armadio']){nr++;try{g(`S.view='${v}';S.ged=true;S.hist=true;S.me=(S.teachers[0]||{}).id;S.sel=(S.kids[0]||{}).id;S.tm=true;render()`)}catch(e){}if(document.querySelector('.evil')){holes.add(v+'/'+n+(w==='k'?' (chiave)':''));document.querySelectorAll('.evil').forEach(e=>e.remove())}}}}
+ await wait(50);t('dati ostili di un collega: '+nr+' pagine, nessun codice eseguito '+[...holes],nr>1000&&!holes.size&&!window.__evil);
+ g("S.kids=[K0('a','x',0,1,0,[],{})];S.kids[0].nick='<img class=evil>';S.view='classe';render()");t('il testo ostile si vede, ma solo come testo',document.querySelector('#app').textContent.includes('<img class=evil>')&&!document.querySelector('.evil'));let no=0;try{await g('ytPlayer')(document.createElement('div'),X,{})}catch(e){no=e.message==='video'}t('codice video ostile rifiutato',no===true);
+ delete srv.cls.ev;if(ok3)Z3.ok=true;g("USER=null;DB.list=[{id:'t1',name:'Uno',state:fix(mk())}];DB.cur='t1';S=DB.list[0].state;S.view='classe';render()")}
  t('ogni comando ha un nome leggibile '+[...new Set(bad)],!bad.length)
  }catch(e){out.push('ERRORE '+e.stack)}
  finally{saved===null?localStorage.removeItem('zoo4'):localStorage.setItem('zoo4',saved);document.querySelectorAll('dialog').forEach(d=>d.remove())}

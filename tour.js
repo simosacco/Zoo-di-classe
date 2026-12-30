@@ -119,3 +119,5 @@ function tourSpot(){
  if(r){const y=Math.max(4,r.top-8),b=Math.min(innerHeight-4,r.bottom+8),x=Math.max(4,r.left-8);Object.assign(s.style,{left:x+'px',top:y+'px',width:Math.min(innerWidth-4,r.right+8)-x+'px',height:Math.max(0,b-y)+'px'})}
  requestAnimationFrame(tourSpot);
 }
+// È l’ultimo file della pagina del docente: da qui parte il primo disegno.
+render();

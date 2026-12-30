@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>Prova accessori</title>
+<!-- Banco di prova: fotografa gli accessori sugli animali. Dalla console: await foglio({acc:['h1'],vista:'f'}) -->
+<body style="background:#dfeee2"><script src="../catalogo.js"></script><script type="module">
+import * as T from '../vendor/three-0.188.min.js';
+import { makePet, blit, lights, basic, Z } from '../zoo3d.js';
+import { makeHuman } from '../cosmetici3d.js';
+const sc = new T.Scene(); lights(sc); const cam = new T.PerspectiveCamera(20, 1, .05, 50), P = {};
+const pet = async (sp, k = '.lo') => P[sp + k] ||= await makePet(sp, 0, k);
+const YAW = { q: .5, f: 0, s: PI2(1), b: PI2(2) - .45, B: PI2(2) }; function PI2(n) { return n * Math.PI / 2 }
+// acc: elenco di id (una riga/cella per id e animale); vista: q tre quarti, f fronte, s fianco, b dietro
+window.foglio = async ({ acc, sp = SPN.map((_, i) => i), vista = 'q', zoom: zm = 1, cella = 156, col = 10, nome = '', k = '.lo' }) => {
+  const N = []; for (const a of acc) for (const s of sp) N.push([a, s]);
+  const cv = document.createElement('canvas'); cv.width = col * cella; cv.height = Math.ceil(N.length / col) * cella; const x = cv.getContext('2d'); x.fillStyle = '#dfeee2'; x.fillRect(0, 0, cv.width, cv.height); x.font = '11px sans-serif';
+  const c1 = document.createElement('canvas'); c1.width = c1.height = cella;
+  for (let i = 0; i < N.length; i++) {
+    const [ids, s] = N[i], p = await pet(s, k), w = {}; for (const id of [].concat(ids)) if (id) w[AL.find(a => a[0] === id)[4]] = id; p.wear(w); p.mix = 0; p.update(.6, .01); const M = p.M, H = M.tall + (w.hat ? .45 : .1), c0 = AL.find(a => a[0] === [].concat(ids)[0])[4], v = vista[c0] || vista, zoom = zm[c0] || (+zm || 1), ex = c => p.acc[c]?.userData.ext, H1 = Math.max(H, ...['hat', 'back', 'toy'].map(c => (ex(c)?.top || 0) + (M.gait === 'float' ? .25 : 0))), toy = w.toy ? Math.max(.2, (ex('toy').side - M.wide * .9) / 2 + .05) : 0;
+    p.g.rotation.y = YAW[v]; const hh = Math.max(H1 / 2 + .05, (v === 's' ? Math.max(-M.long[0], M.long[1]) : M.wide * .9) + toy + .1) / zoom, d = hh / Math.tan(cam.fov * Math.PI / 360), cy = zoom > 1 ? ZY(w, M) : H1 / 2; cam.position.set(toy, cy + d * .12, d); cam.lookAt(toy, cy, 0); cam.updateProjectionMatrix(); sc.add(p.g); blit(c1, sc, cam); sc.remove(p.g);
+    const X = i % col * cella, Y = (i / col | 0) * cella; x.drawImage(c1, X, Y); x.fillStyle = '#123'; x.fillText(SPN[s].slice(0, 9) + ' ' + ids, X + 3, Y + 11);
+  }
+  document.body.replaceChildren(cv); if (nome) await fetch('/save?n=' + nome, { method: 'POST', body: await new Promise(r => cv.toBlob(r, 'image/jpeg', .9)) }); return nome;
+};
+const ZY = (w, M) => w.hat ? M.at.hat.p[1] : w.eyes ? M.at.eyes.p[1] : w.neck ? M.at.neck.p[1] : w.back ? M.at.back.p[1] : M.tall / 2;
+// Tutti gli accessori su un animale, ciascuno visto dal lato giusto. await tavola(0)
+window.tavola = (s, o = {}) => foglio({ acc: AL.map(a => a[0]), sp: [s], vista: { hat: 'q', eyes: 'f', neck: 'f', back: 'b', toy: 'q' }, zoom: { hat: 1, eyes: 2.1, neck: 1.7, back: 1, toy: 1 }, cella: 86, col: 18, nome: 'tav' + s, ...o });
+// Gli stessi accessori addosso al docente. await docente()
+window.docente = async (acc = AL.map(a => a[0]), { cella = 110, col = 15, nome = 'docente' } = {}) => {
+  const cv = document.createElement('canvas'), c1 = document.createElement('canvas'), x = cv.getContext('2d'), mat = basic(); cv.width = col * cella; cv.height = Math.ceil(acc.length / col) * cella; c1.width = c1.height = cella; x.fillStyle = '#dfeee2'; x.fillRect(0, 0, cv.width, cv.height);
+  acc.forEach((id, i) => { const c = AL.find(a => a[0] === id)[4], o = makeHuman({ ic: '👩‍🏫', look: { w: { [c]: id } } }, mat), g = new T.Group(), hh = { eyes: .5, neck: .5, toy: 1.05 }[c] || .95, cy = { eyes: 1.05, neck: .72 }[c] || .85, d = hh / Math.tan(cam.fov * Math.PI / 360), tx = c === 'toy' ? .35 : 0; g.add(o); g.rotation.y = c === 'back' ? 2.5 : .3; cam.position.set(tx, cy + d * .1, d); cam.lookAt(tx, cy, 0); cam.updateProjectionMatrix(); sc.add(g); blit(c1, sc, cam); sc.remove(g); x.drawImage(c1, i % col * cella, (i / col | 0) * cella); x.fillStyle = '#123'; x.fillText(id, i % col * cella + 3, (i / col | 0) * cella + 10) });
+  document.body.replaceChildren(cv); await fetch('/save?n=' + nome, { method: 'POST', body: await new Promise(r => cv.toBlob(r, 'image/jpeg', .9)) }); return nome;
+};
+// Controllo numerico di tutti gli accessori su tutti gli animali. controllo() restituisce l’elenco dei problemi.
+window.controllo = async () => {
+  const bad = [], v = new T.Vector3(); let n = 0;
+  for (let s = 0; s < SPN.length; s++) for (const [id, , , , c] of AL) {
+    n++; const p = await pet(s); p.wear({ [c]: id }); const o = p.acc[c], M = p.M, f = M.fit, say = t => bad.push(SPN[s] + ' ' + id + ' ' + t); if (!o) { say('manca'); continue }
+    for (const b in p.B) p.B[b].rotation?.set(0, 0, 0); p.g.position.set(0, 0, 0); p.g.rotation.set(0, 0, 0); p.g.updateMatrixWorld(true); const B = new T.Box3().setFromObject(o, true), h = B.max.y - B.min.y, su = p.B.head.getWorldPosition(v).y - p.abs.head[1]; // su: quanto fluttua
+    if (![B.min.x, B.max.y, B.min.z, o.scale.x].every(Number.isFinite)) { say('misure non valide'); continue }
+    if (B.max.x - B.min.x > 2.2 || h > 2) say('enorme'); if (Math.max(B.max.x - B.min.x, h) < .1) say('minuscolo');
+    if (c === 'hat') { const i = Math.round((o.getWorldPosition(v).z - f.sk[2]) / .05) + 7, top = su + (f.stalk ? Math.max(f.hz[i], ...f.ap.map(a => Math.max(a[1] + a[6], a[4] + a[7]) - .06)) : f.hz[i]); if (!(f.stalk && /^h(11|16|25|26|53|54|55|56|57)$/.test(id)) && B.max.y < top + (/^h(14|58)$/.test(id) ? -.1 : .02)) say('sommerso ' + (B.max.y - top).toFixed(2)); if (B.min.y > top + .14 && !/^h(20|31|50|52)$/.test(id)) say('sospeso ' + (B.min.y - top).toFixed(2)) }
+    if (c === 'eyes' && Math.abs((B.min.y + B.max.y) / 2 - M.at.eyes.p[1] - su) > .22) say('fuori dagli occhi');
+    if (c === 'neck' && (B.max.x - B.min.x < f.neck.w * 1.8)) say('troppo stretto'); const g0 = M.gait === 'float' && su < .1 ? -.16 : -.035; // chi galleggia sta sempre almeno 12 cm più su
+     if (c === 'neck' && B.min.y < g0) say('sotto terra ' + B.min.y.toFixed(2));
+    if (c === 'back' && B.min.y < -.02) say('sotto terra ' + B.min.y.toFixed(2));
+    if (c === 'toy' && B.min.y < -.03) say('sotto terra ' + B.min.y.toFixed(2)); if (c === 'toy' && B.min.x < .15) say('addosso');
+  }
+  return n + ' combinazioni, ' + bad.length + ' problemi' + (bad.length ? ': ' + bad.join('; ') : '');
+};
+window.pronto = Z.ok; window.T3 = T; window.pet = pet;
+</script></html>

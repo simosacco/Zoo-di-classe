@@ -4,6 +4,7 @@
 import * as T from './vendor/three-0.188.min.js';
 import { makeAcc, has, tick, makeHuman, lookOf } from './cosmetici3d.js';
 import { Island } from './isola3d.js';
+import { size, place, isWing } from './adatta.js';
 const PI = Math.PI, CALM = matchMedia('(prefers-reduced-motion:reduce)'), dpr = () => Math.min(devicePixelRatio || 1, 2);
 let R = null, META = null, ENV = null;
 
@@ -80,17 +81,16 @@ export class Pet {
       const id = worn[c]; let o = this.acc[c];
       if (o && this.worn[c] !== id) { o.removeFromParent(); o.traverse(x => { x.geometry && x.geometry.dispose() }); o = this.acc[c] = null }
       if (id && !o && has(c, id)) {
-        const A = this.M.at, e = A.eyes; o = this.acc[c] = makeAcc(c, id, this.mat, e.w, e.r);
-        const to = (b, p) => { this.B[b].add(o); const q = this.abs[b]; o.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]) };
-        if (c === 'hat') { to('head', A.hat.p); o.scale.setScalar(A.hat.s); o.rotation.x = A.hat.rx }
-        else if (c === 'eyes') to('head', [0, e.p[1], e.p[2] + .012]);
-        else if (c === 'neck') { to('body', A.neck.p); o.scale.setScalar(A.neck.r); o.rotation.x = A.neck.rx }
-        else if (c === 'back') { to('body', A.back.p); o.scale.setScalar(A.back.s); o.rotation.x = -A.back.rx }
-        else { this.g.add(o); o.position.set(this.M.wide * .72 + .36, 0, .32) }
+        o = this.acc[c] = makeAcc(c, id, this.mat, ...size(this.M, c)); tick(o, 0); const [b, p] = place(this.n, this.M, c, id, o), q = b ? this.abs[b] : [0, 0, 0]; const B = new T.Box3().setFromObject(o, true);
+        o.userData.ext = { top: B.max.y + p[1], side: (B.max.x + p[0]) * (c === 'toy' ? .93 : 1) + (c === 'toy' ? (B.max.z + p[2]) * .38 : 0) }; (b ? this.B[b] : this.g).add(o); o.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
         o.userData.p = o.position.clone();
       }
       this.worn[c] = id; if (o) { const f = off[c] || { x: 0, y: 0 }, p = o.userData.p; o.position.set(p.x + f.x * .025, p.y - f.y * .025, p.z) }
     }
+    // Chi ha già le ali le nasconde quando ne indossa un altro paio.
+    if (this.B.wingL && this.n !== 'pipistrello') { const k = isWing(worn.back) ? .001 : 1; this.B.wingL.scale.setScalar(k); this.B.wingR.scale.setScalar(k) }
+    // La coda della fenice coprirebbe tutto ciò che porta sulla schiena: in quel caso si accorcia.
+    if (this.n === 'fenice') this.B.tail.scale.setScalar(worn.back ? .5 : 1);
   }
   aura(n, hex) {
     if (n === this.an && hex === this.ahex) return; this.an = n; this.ahex = hex;
@@ -173,8 +173,8 @@ function level(v) { try { if (v !== undefined) localStorage.setItem('zooq', v); 
 /* ---------- miniature nelle pagine ---------- */
 const TH3 = new Map(), ICO = new Map(); let sc, cam, cap = 60, ptr = 0, last = 0, isl = null, IO;
 function frame(e, asp) {
-  const p = e.pet, M = p.M, W = p.worn, H = M.tall + (W.hat ? /^h(23|26|31|34)$/.test(W.hat) ? .56 : .34 : .1) + (M.gait === 'float' ? .2 : 0), toy = !!W.toy, air = /^t(2|3)$/.test(W.toy || ''), top = air ? Math.max(H, 1.72) : H, yaw = (e.yaw ?? .42), lz = Math.max(M.wide, (M.long[1] - M.long[0]) * .36 + .12) + (W.back ? .1 : 0) + (p.an ? .14 : 0) + (p.an >= 25 ? M.wide * .25 : 0);
-  const hw = lz + (toy ? .34 : 0), hh = top / 2 + .08, d = Math.max(hh, hw / asp) / Math.tan(cam.fov * PI / 360) + .5; p.g.rotation.y = yaw; const cx = toy ? .27 : 0;
+  const p = e.pet, M = p.M, X = c => p.acc && p.acc[c] && p.acc[c].userData.ext, toy = X('toy'), hat = X('hat'), back = X('back'), H = Math.max(M.tall + .1, hat ? hat.top + .04 : p.acc ? 0 : M.tall + .34) + (M.gait === 'float' ? .2 : 0), top = Math.max(H, toy ? toy.top + .06 : 0, back ? back.top + .04 : 0), yaw = (e.yaw ?? .42), lz = Math.max(M.wide, (M.long[1] - M.long[0]) * .36 + .12, back ? back.side * .95 : 0) + (p.worn.back ? .06 : 0) + (p.an ? .14 : 0) + (p.an >= 25 ? M.wide * .25 : 0);
+  const R = toy ? Math.max(lz, toy.side + .02) : lz, hw = (R + lz) / 2, hh = top / 2 + .08, d = Math.max(hh, hw / asp) / Math.tan(cam.fov * PI / 360) + .5; p.g.rotation.y = yaw; const cx = (R - lz) / 2;
   cam.aspect = asp; cam.position.set(cx, top * .5 + d * .14, d); cam.lookAt(cx, top * .5 - .03, 0); cam.updateProjectionMatrix();
 }
 function draw(e, t) {
@@ -225,5 +225,5 @@ export const Z = window.Z3 = { ok: false, look: lookOf, get: () => null, isola: 
 try {
   init(); sc = new T.Scene(); lights(sc); cam = new T.PerspectiveCamera(24, 1, .05, 200);
   IO = new IntersectionObserver(l => l.forEach(x => x.target.e3.vis = x.isIntersecting), { rootMargin: '80px' });
-  META = await (await fetch(new URL('animali.json', base))).json(); Z.ok = true; dispatchEvent(new Event('zoo3d')); requestAnimationFrame(loop);
+  META = await (await fetch(new URL('animali.json?v=13', base))).json(); Z.ok = true; dispatchEvent(new Event('zoo3d')); requestAnimationFrame(loop);
 } catch (e) { console.warn('3D non disponibile, restano i simboli:', e) }

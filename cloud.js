@@ -40,7 +40,7 @@ async function onSess(s){
  render();
 }
 function newEntry(c,role){
- const e={id:'c'+Date.now()+Math.floor(Math.random()*1e4),cid:c.id,role:role,rev:c.rev,name:c.name,state:fix(Object.assign(mk(),JSON.parse(JSON.stringify(c.data||{})))),sig:''};
+ const e={id:'c'+Date.now()+Math.floor(Math.random()*1e4),cid:c.id,role:role,rev:c.rev,name:c.name,state:fix(Object.assign(mk(),cData(JSON.parse(JSON.stringify(c.data||{}))))),sig:''};
  e.sig=cSig(e);return e;
 }
 function applyRemote(e,c){
