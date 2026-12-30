@@ -4,7 +4,7 @@ const CFG=window.ZOO_CONFIG||{};
 let sb=null,USER=null,CL={st:'',busy:false,shr:null,err:''},_cs=null,_cu=null;
 const cloudOn=()=>!!(CFG.url&&CFG.key&&window.supabase&&window.supabase.createClient);
 const RNAME={owner:'Responsabile',editor:'Può modificare',viewer:'Solo lettura'};
-const CKEYS=['kids','quiz','ev','dx','act','au','auc','teachers','kits','ann','annAct','log','stu','asg','shop','goal','days','lim'];
+const CKEYS=['kids','quiz','ev','dx','act','au','auc','teachers','kits','ann','annAct','log','stu','asg','shop','goal','days','lim','mot'];
 const cData=s=>{const o={};CKEYS.forEach(k=>{if(s[k]!==undefined)o[k]=s[k]});return o};
 const cSig=e=>JSON.stringify([e.name,cData(e.state)]);
 const isDirty=e=>!!e.cid&&e.role!=='viewer'&&cSig(e)!==e.sig;
@@ -78,7 +78,7 @@ function merge3(b,m,t,k){
  }
  if(['owned','dx','accs','deco','hide','paid','nosp'].includes(k)&&Array.isArray(m)&&Array.isArray(t)){const o=Array.isArray(b)?b:[];return t.filter(x=>m.includes(x)||!o.includes(x)).concat(m.filter(x=>!t.includes(x)&&!o.includes(x)))}
  if(isO(m)&&isO(t)){const o=isO(b)?b:{},r={};new Set(Object.keys(t).concat(Object.keys(m))).forEach(y=>{const v=merge3(o[y],m[y],t[y],y);if(v!==undefined)r[y]=v});return r}
- if((k==='stars'||k==='lv'||k==='gn'||/^w\d$/.test(k))&&[b,m,t].every(Number.isFinite))return Math.max(k==='lv'?1:0,t+m-b);
+ if((k==='stars'||k==='lv'||k==='gn'||/^w(\d|m\d+)$/.test(k))&&[b,m,t].every(Number.isFinite))return Math.max(k==='lv'?1:0,t+m-b);
  return m;
 }
 function reconcile(e,c){

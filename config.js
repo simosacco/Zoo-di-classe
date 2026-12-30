@@ -10,5 +10,8 @@ window.ZOO_CONFIG = {
   // insieme ai testi su pubblicità e cookie in privacy.html e termini.html e alla Content-Security-Policy in _headers.
   ads: { on: false, client: 'ca-pub-4185729878584687', slot: '5221462389' },
   // Pagina Buy Me a Coffee per abbonamenti e donazioni, es. 'https://buymeacoffee.com/nome'. Vuoto = “Presto disponibile”.
-  bmc: 'https://buymeacoffee.com/pizzettopi'
+  bmc: 'https://buymeacoffee.com/pizzettopi',
+  // L’articolo da 60 € (5 anni) si compra nel negozio di Buy Me a Coffee: metti true quando è pubblicato, cioè dopo aver collegato il conto.
+  // Il suo titolo deve contenere “5 anni”: è così che il sito lo riconosce.
+  bmc5: false
 };

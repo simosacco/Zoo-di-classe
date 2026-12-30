@@ -1,6 +1,7 @@
 :root{--bg:#eaf4ea;--card:#fff;--text:#1f2f2a;--muted:#56685f;--accent:#1c7655;--accent2:#125a40;--onacc:#fff;--bar:#ffffffee;--line:#d5e3d8;--chip:#f3f8f3;--chip2:#c9dacd;--star:#f5b82e;--soft:#dcefe2;--sky:#cdebfb;--grass:#a9dc84;--r:18px;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#12201b;--card:#1b2d26;--text:#ecf5ef;--muted:#a5bab0;--accent:#6fd3a4;--accent2:#3f9a73;--onacc:#0d2018;--bar:#16271fee;--line:#2d443a;--chip:#253b32;--chip2:#14241d;--star:#ffcf5c;--soft:#25473a;--sky:#234a5c;--grass:#38693f;color-scheme:dark}}
-*{box-sizing:border-box}
+/* manipulation: niente zoom con il doppio tocco (iPhone compreso). Ingrandire con due dita resta possibile: serve a chi vede poco. */
+*{box-sizing:border-box;touch-action:manipulation}
 html{scroll-padding-top:90px;scrollbar-gutter:stable}
 html:has(.fs){overflow:hidden;scrollbar-gutter:auto}
 body{margin:0;min-height:100vh;color:var(--text);font:17px/1.45 ui-rounded,"SF Pro Rounded","Segoe UI Variable Text","Segoe UI",system-ui,Roboto,sans-serif;background:linear-gradient(var(--sky),transparent 420px) no-repeat var(--bg);padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
@@ -81,7 +82,8 @@ label.in{flex-direction:row;align-items:center;gap:8px;min-height:48px}
 .more div{position:absolute;right:0;top:48px;display:grid;gap:6px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px #0004;width:max-content}
 .sel{outline:4px solid var(--accent);outline-offset:-1px}
 [data-a=ptog]{cursor:pointer}
-.selbar{position:sticky;top:76px;z-index:5;box-shadow:0 8px 22px #0002}
+.selbar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 0 0 1px var(--line),0 -4px 26px #0004;margin:14px 0 0;padding:12px}.selbar .acts{margin-top:10px}.selbar .ext{display:contents}.selbar .mre{display:none}
+html:has(.selbar){scroll-padding-bottom:200px}body:has(.selbar) :is(#toast,#tmr){bottom:calc(190px + env(safe-area-inset-bottom,0px))}body.tour:has(.selbar) #toast{bottom:24px}
 .cmp{grid-template-columns:repeat(auto-fill,minmax(var(--w),1fr));gap:8px}
 .kc{text-align:center;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px 4px 8px}
 .kc b{display:block;font-size:14px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-top:6px}
@@ -156,7 +158,12 @@ label.in{flex-direction:row;align-items:center;gap:8px;min-height:48px}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,160%);visibility:hidden;max-width:calc(100vw - 32px);width:max-content;z-index:60;background:#15382a;color:#fff;border-radius:16px;padding:14px 22px;font-weight:600;text-align:center;box-shadow:0 10px 30px #0005;transition:transform .25s,visibility .25s}
 #toast.on{transform:translate(-50%,0);visibility:visible}
 
-@media (max-width:560px){.selbar{top:0}.dc{scale:.6}.tc{font-size:38px}}
+/* Su telefoni e tablet la barra mostra solo i premi più usati: il resto si apre con “Altro”. */
+@media (max-width:1180px),(max-height:700px){.selbar .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.selbar .acts>.b{padding:0;white-space:nowrap}.selbar .mre{display:block}.selbar .ext{display:none}.selbar.open .ext{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;max-height:42vh;overflow:auto}}
+@media (max-width:760px){.selbar{padding:10px}.selbar .b{padding:0 10px}.selbar .top{flex-wrap:nowrap;gap:6px}.selbar .top .row{flex:none;gap:6px}.selbar .top .b{padding:0 8px}.selbar .top b{line-height:1.15;font-size:15px}.insel>.top{display:none}.insel:not(:has(#grps)){display:none}.insel #grps{margin-top:0!important}}
+@media (max-width:359px){.selbar .top{flex-wrap:wrap}}
+@media (pointer:coarse){input,select,textarea,.ct.ed select{font-size:16px}}
+@media (max-width:560px){.dc{scale:.6}.tc{font-size:38px}}
 .pub .priv,.pub .tpriv,.view .priv,.view .ted{display:none!important}
 @keyframes cl2{to{transform:translateX(120px)}}
 @keyframes snw{to{transform:translateY(90vh) translateX(24px)}}
@@ -185,7 +192,8 @@ label.in{flex-direction:row;align-items:center;gap:8px;min-height:48px}
 .rar{font-size:12px;font-weight:700;color:#fff;border-radius:99px;padding:1px 9px}.chips{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:760px){.cat{grid-template-columns:1fr}.cat .prev{position:static}}
 /* alunni */
-@media (max-width:560px){#nav .tab{padding:0 7px;font-size:15px}#nav .tab span{display:none}}
+@media (max-width:560px){#nav{gap:0}#nav .tab{padding:0 5px;font-size:14px}#nav .tab span{display:none}}
+.itm{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
 header[hidden]{display:none}.sw{display:flex;flex-direction:row;color:inherit;font-size:inherit;gap:10px;align-items:center;padding:8px 0;min-height:44px}.sw input{width:24px;height:24px;flex:none}.code{font:700 17px ui-monospace,Consolas,monospace;letter-spacing:1.5px}
 .rt{overflow-x:auto;margin-top:8px}.rt table{border-collapse:collapse;width:100%}.rt td,.rt th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;white-space:nowrap}
 #stampa{display:none}

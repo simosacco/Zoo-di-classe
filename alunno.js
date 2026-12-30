@@ -1,7 +1,7 @@
 /* Pagina dell’alunno. Mostra solo ciò che il server le manda: prezzi, stelle e correzioni si decidono là. */
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const img=s=>/^data:image\/(png|jpe?g|webp|gif);base64,/.test(s||'')?esc(s):'';
-const A={v:'casa',d:null,c:'hat',try:{},say:null,q:null,vid:null,res:null,msg:'',closed:false};
+const A={v:'casa',d:null,c:'hat',try:{},t:{},say:null,q:null,vid:null,res:null,msg:'',closed:false};
 let CODE='',TT;
 const store={get:()=>{try{return sessionStorage.zooA||localStorage.zooA||''}catch{return ''}},set(c,keep){try{sessionStorage.zooA=c;if(keep)localStorage.zooA=c;else delete localStorage.zooA}catch{}},keep(){try{return !!localStorage.zooA}catch{return false}},out(){try{delete sessionStorage.zooA;delete localStorage.zooA}catch{}}};
 const normCode=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -14,13 +14,13 @@ async function rpc(n,b){
  let r;try{r=await fetch(ZOO_CONFIG.url+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:ZOO_CONFIG.key,'Content-Type':'application/json'},body:JSON.stringify({p_code:CODE,...b})})}catch{throw Error('rete')}
  const j=await r.json().catch(()=>null);if(!r.ok)throw Error(j&&j.message||'errore');return j;
 }
-const ERR={'troppe richieste':'Vai un po’ più piano: riprova tra un minuto.',rete:'Connessione assente: riprova tra poco.','stelle insufficienti':'Non hai abbastanza stelle.','negozio chiuso':'Il negozio adesso è chiuso.','oggetto non disponibile':'Questo oggetto adesso non è in vendita.','compito già consegnato':'Hai già consegnato questo compito.','compito non più disponibile':'Questo compito non c’è più.'};
+const ERR={'scambi chiusi':'Gli scambi adesso sono chiusi.','scambio non più possibile':'Questo scambio non si può più fare: uno dei due oggetti non c’è più.','scambio sbilanciato':'I due oggetti valgono troppo diverso: scegline di simili.','proposta già inviata':'Hai già fatto una proposta a questo compagno. Riprova più avanti.','troppe proposte':'Hai già tre proposte in attesa: aspetta una risposta o ritirane una.','troppe richieste':'Vai un po’ più piano: riprova tra un minuto.',rete:'Connessione assente: riprova tra poco.','stelle insufficienti':'Non hai abbastanza stelle.','negozio chiuso':'Il negozio adesso è chiuso.','oggetto non disponibile':'Questo oggetto adesso non è in vendita.','compito già consegnato':'Hai già consegnato questo compito.','compito non più disponibile':'Questo compito non c’è più.'};
 function fail(e){
  if(e.message==='codice non valido'){out('Questo codice non funziona. Controllalo o chiedi una nuova tessera.');return}
  if(e.message==='accesso chiuso'){A.closed=true;A.q=null;vidOff();render();return}
  if(!A.d){A.msg=ERR[e.message]||'Qualcosa non ha funzionato. Riprova.';render()}else toast(ERR[e.message]||'Qualcosa non ha funzionato. Riprova.');
 }
-function out(m){CODE='';vidOff();SUONI.stop();store.out();Object.assign(A,{d:null,q:null,res:null,try:{},v:'casa',closed:false,msg:m||''});render()}
+function out(m){CODE='';vidOff();SUONI.stop();store.out();Object.assign(A,{d:null,q:null,res:null,try:{},t:{},v:'casa',closed:false,msg:m||''});render()}
 let seq=0;
 function got(d){const o=A.d;A.closed=false;if(d.same)return false;A.d=d;if(o&&d.me.stars>o.me.stars&&D3())setTimeout(()=>Z3.play('me'),80);return true}
 async function load(){const n=++seq,was=A.closed;try{const d=await rpc('student_get',{known:A.closed||!A.d?0:A.d.rev});if(n!==seq)return;if((got(d)||was)&&!A.q&&!A.vid)render();else head()}catch(e){if(n===seq&&!(e.message==='rete'&&A.d))fail(e)}}
@@ -30,8 +30,8 @@ async function enter(c,keep){CODE=normCode(c);if(CODE.length!==10){A.msg='Il cod
 const login=()=>`<section class='card ctr' style='max-width:460px;margin:8vh auto'><img src='logo.png' alt='' width='96' height='96'><h2>Entra nel tuo zoo</h2><p class='mu'>Scrivi il codice della tua tessera, oppure inquadra il QR.</p><form id='f'><input id='code' class='code' style='width:100%;text-align:center;text-transform:uppercase;font-size:24px' aria-label='Codice della tessera' placeholder='ABCDE FGHJK' maxlength='14' autocomplete='off' autocapitalize='characters' spellcheck='false'><label class='sw' style='justify-content:center'><input type='checkbox' id='keep'>Ricordami su questo dispositivo</label><button class='b p' style='width:100%'>Entra</button></form><p role='alert'>${esc(A.msg)}</p></section>`;
 const closed=()=>`<section class='card ctr' style='max-width:460px;margin:8vh auto'><h2>Lo zoo ora è chiuso</h2><p>L’accesso lo apre l’insegnante. Questa pagina si riapre da sola.</p></section>`;
 function casa(){
- const m=A.d.me,an=A.d.ann,own=AL.filter(a=>m.owned.includes(a[0])),todo=(A.d.quiz||[]).filter(q=>q.total==null).length;
- return `${an?`<section class='card'><b>${esc(an.ic)} ${esc(an.title)}</b><p>${esc(an.text)}</p></section>`:''}<section class='card ctr'><div class='big ${D3()?'d3':''}'>${D3()?p3('me',m.sp,440,296,"data-spin='1'"):`<span style='font-size:120px'>${SPEC[m.sp]}</span>`}</div><div class='row' style='margin-top:12px'><button class='b' data-a='ciao'>👋 Saluta</button><button class='b' data-a='festa'>🎉 Fai festa</button>${todo?`<button class='b p' data-a='v' data-v='compiti'>📝 ${todo===1?'Hai un compito':'Hai '+todo+' compiti'}</button>`:''}</div></section>
+ const m=A.d.me,an=A.d.ann,own=AL.filter(a=>m.owned.includes(a[0])),todo=(A.d.quiz||[]).filter(q=>q.total==null).length,ask=props().length;
+ return `${an?`<section class='card'><b>${esc(an.ic)} ${esc(an.title)}</b><p>${esc(an.text)}</p></section>`:''}<section class='card ctr'><div class='big ${D3()?'d3':''}'>${D3()?p3('me',m.sp,440,296,"data-spin='1'"):`<span style='font-size:120px'>${SPEC[m.sp]}</span>`}</div><div class='row' style='margin-top:12px'><button class='b' data-a='ciao'>👋 Saluta</button><button class='b' data-a='festa'>🎉 Fai festa</button>${todo?`<button class='b p' data-a='v' data-v='compiti'>📝 ${todo===1?'Hai un compito':'Hai '+todo+' compiti'}</button>`:''}${ask?`<button class='b p' data-a='v' data-v='scambi'>🤝 ${ask===1?'Hai una proposta':'Hai '+ask+' proposte'}</button>`:''}</div></section>
 <section class='card'><b>Il mio armadio</b>${own.length?Object.entries(CAT).map(([c,n])=>{const L=own.filter(a=>a[4]===c);return L.length?`<h3 class='mu' style='margin:12px 0 6px'>${n}</h3><div class='row' style='justify-content:flex-start'>${L.map(a=>{const on=m.worn[c]===a[0];return `<button class='b acc ${on?'on':''}' data-a='wear' data-x='${a[0]}' aria-pressed='${on}'>${accI(a,64)}<small>${esc(a[2])}</small></button>`}).join('')}</div>`:''}).join(''):`<p class='mu'>È ancora vuoto.${A.d.opt.shop?' Vai nel negozio a scegliere qualcosa.':''}</p>`}</section>
 <label class='sw' style='justify-content:center'><input type='checkbox' data-a='keep' ${store.keep()?'checked':''}>Ricordami su questo dispositivo (non usarlo su un computer di scuola)</label>`;
 }
@@ -40,6 +40,21 @@ function negozio(){
  return `<div class='cat'><section class='card ctr prev'><b>Prova</b><div class='big ${D3()?'d3':''}' style='margin:10px 0'>${D3()?p3('try',m.sp,300,290,"data-spin='1'"):`<span style='font-size:110px'>${SPEC[m.sp]}</span>`}</div>${T.map(a=>`<div class='qrow'><span>${accI(a,40)} ${esc(a[2])}</span><button class='b p' data-a='buy' data-x='${a[0]}' ${m.stars<pr(a)?'disabled':''}>${m.stars<pr(a)?`Mancano ${pr(a)-m.stars} ⭐`:`Compra per ${pr(a)} ⭐`}</button></div>`).join('')||`<p class='mu'>Tocca un oggetto per provarlo: non spendi niente finché non lo compri.</p>`}${Object.keys(A.try).length?`<button class='b' data-a='rst'>Togli le prove</button>`:''}</section>
 <section class='card'><h2>Negozio</h2><div class='chips' style='margin-top:10px'>${[['all','Tutti']].concat(Object.entries(CAT)).map(([c,n])=>`<button class='b ${A.c===c?'p':''}' data-a='cat' data-x='${c}' aria-pressed='${A.c===c}'>${n}</button>`).join('')}</div><div class='ctg'>${L.map(a=>{const on=w[a[4]]===a[0],r=RAR[rarOf(a,A.d.shop)];return `<button class='ct ${on?'on':''}' data-a='try' data-x='${a[0]}' aria-pressed='${on}'>${accI(a,84)}<b>${esc(a[2])}</b><span class='rar' style='background:${r[1]}'>${r[0]}</span><small>${m.owned.includes(a[0])?'✔ ce l’hai':pr(a)+' ⭐'}</small></button>`}).join('')}</div></section></div>`;
 }
+/* Scambi, solo se il docente li ha accesi: un oggetto per uno, e vale quando l’altro accetta. Le regole le controlla il server. */
+const itm=id=>AL.find(a=>a[0]===id),mate=id=>(A.d.trade&&A.d.trade.kids||[]).find(k=>k.id===id);
+const props=mine=>(A.d.trade&&A.d.trade.list||[]).filter(x=>!!x.mine===!!mine&&mate(x.who)&&itm(x.give)&&itm(x.get));
+const farOff=(a,b)=>Math.abs(pr(a)-pr(b))>Math.max(3,.5*Math.max(pr(a),pr(b)));
+function scambi(){
+ const m=A.d.me,t=A.t,K=A.d.trade.kids||[],k=mate(t.who),one=a=>`<span class='itm'>${accI(a,48)}<b>${esc(a[2])}</b></span>`,say=x=>`tu dai ${one(itm(x.give))} e ricevi ${one(itm(x.get))}`;
+ const L=k?AL.filter(a=>m.owned.includes(a[0])&&!k.owned.includes(a[0])):[],R=k?AL.filter(a=>k.owned.includes(a[0])&&!m.owned.includes(a[0])):[];
+ if(!L.some(a=>a[0]===t.g))t.g=null;if(!R.some(a=>a[0]===t.r))t.r=null;
+ const btn=(a,w,on,no)=>`<button class='b acc ${on?'on':''}' data-a='${w}' data-x='${a[0]}' aria-pressed='${on}' ${no?'disabled':''}>${accI(a,64)}<small>${esc(a[2])}</small><small>${pr(a)} ⭐</small></button>`,g=itm(t.g),r=itm(t.r),In=props(),Mi=props(1),wait=k&&Mi.some(x=>x.who===k.id);
+ return `${In.length?`<section class='card'><h2>Proposte per te</h2>${In.map(x=>{const q=mate(x.who);return `<div class='qrow'><span>${SPEC[q.sp]} <b>${esc(q.nick)}</b> ti propone: ${say(x)}</span><span class='row'><button class='b p' data-a='tyes' data-x='${esc(x.id)}'>${t.ok===x.id?'Sì, sono sicuro':'Accetta'}</button><button class='b' data-a='tno' data-x='${esc(x.id)}'>No, grazie</button></span></div>`}).join('')}</section>`:''}
+<section class='card'><h2>Proponi uno scambio</h2><p class='mu'>Un oggetto tuo per uno di un compagno. Decide lui se accettare: può anche dire di no, e va bene così.</p>${K.length?`<div class='chips' role='group' aria-label='Scegli il compagno'>${K.map(q=>`<button class='b ${t.who===q.id?'p':''}' data-a='tw' data-x='${esc(q.id)}' aria-pressed='${t.who===q.id}'>${SPEC[q.sp]} ${esc(q.nick)}</button>`).join('')}</div>`:`<p class='mu'>Non ci sono ancora compagni.</p>`}
+${!k?'':wait?`<p>Hai già fatto una proposta a ${esc(k.nick)}: guarda qui sotto.</p>`:!L.length||!R.length?`<p>${!L.length?`Non hai oggetti che mancano a ${esc(k.nick)}.`:`${esc(k.nick)} non ha oggetti che ti mancano.`}</p>`:`<h3 class='mu' style='margin:16px 0 6px'>Tu dai</h3><div class='row' style='justify-content:flex-start'>${L.map(a=>btn(a,'tg',t.g===a[0])).join('')}</div>${g?`<h3 class='mu' style='margin:16px 0 6px'>${esc(k.nick)} ti dà</h3><div class='row' style='justify-content:flex-start'>${R.map(a=>btn(a,'tr',t.r===a[0],farOff(a,g))).join('')}</div>${R.some(a=>farOff(a,g))?`<p class='mu'>Quelli spenti valgono molto di più o di meno: non sarebbe uno scambio giusto.</p>`:''}`:''}${g&&r?`<p style='margin-top:16px'>Se accetta, ${say({give:t.g,get:t.r})}</p><button class='b p' data-a='toff'>🤝 Manda la proposta</button>`:''}`}</section>
+${Mi.length?`<section class='card'><b>Le tue proposte</b>${Mi.map(x=>{const q=mate(x.who);return `<div class='qrow'><span>${SPEC[q.sp]} <b>${esc(q.nick)}</b>: ${say(x)}</span>${x.no?`<span class='badge'>Questa volta no</span>`:`<button class='b' data-a='tno' data-x='${esc(x.id)}'>Ritira</button>`}</div>`}).join('')}</section>`:''}`;
+}
+async function trade(b,msg){const n=++seq;try{const d=await rpc('student_trade',b);if(n!==seq)return;A.d=d;A.t={};toast(msg);render()}catch(e){A.t.ok=null;fail(e);if(CODE)await load();render()}}
 function isola(){
  const I=A.d.isola;if(!D3())return `<section class='card'><h2>L’isola della classe</h2>${I.goal?goalBar(I.goal):''}<p class='mu'>Questo dispositivo non può mostrare l’isola in 3D.</p><div class='row'>${(I.kids||[]).map(k=>`<span class='ct'><span style='font-size:44px'>${SPEC[k.sp]}</span><b>${esc(k.nick)}</b></span>`).join('')}</div></section>`;
  return `<section class='island i3d' data-isola>${I.ev||I.goal?`<div class='itop'>${I.ev?`<div class='bn bn-festa'>${esc(I.ev.name)}</div>`:''}${I.goal?goalBar(I.goal):''}</div>`:''}${ictl(1,1)}${(I.teachers||[]).map(t=>`<span class='tc3'>${esc(t.name)}</span>`).join('')}${(I.kids||[]).map(k=>`<button class='pt3' data-a='say' data-id='${esc(k.id)}' aria-label='${esc(k.nick)}${k.me?' (il tuo)':''}'>${k.me||A.say===k.id?`<small>${k.me?'Tu':esc(k.nick)}</small>`:''}</button>`).join('')}</section><p class='mu ctr'>Trascina l’isola per girarla, usa ＋ e － per ingrandirla. Tocca un animale per salutarlo.</p>`;
@@ -82,16 +97,16 @@ function domanda(){
 <div class='row'><button class='b' data-a='prev' ${Q.i?'':'disabled'}>← Indietro</button>${last?`<button class='b p' data-a='send' ${Q.busy?'disabled':''}>Consegna</button>`:`<button class='b p' data-a='next'>Avanti →</button>`}</div>${last&&miss?`<p class='mu ctr'>${miss===1?'Manca ancora una risposta':'Mancano ancora '+miss+' risposte'}. Dopo la consegna non puoi più cambiare.</p>`:last?`<p class='mu ctr'>Dopo la consegna non puoi più cambiare.</p>`:''}`;
 }
 function risultato(){const R=A.res;return `<section class='card ctr'><h2>Consegnato!</h2><p style='font-size:22px'>Risposte giuste: <b>${+R.good} su ${+R.total}</b></p>${+R.won?`<p style='font-size:22px'>Hai vinto ${+R.won} ⭐</p>`:''}</section><section class='card'><b>Rivediamole insieme</b>${R.sol.map((s,i)=>`<div class='qrow'><span>${R.ok[i]?'✅':'🔎'} ${esc(s.q)}${s.sol?`<br><small class='mu'>${R.ok[i]?'':'La risposta era: '}<b>${esc(s.sol)}</b></small>`:''}${s.exp?`<br><small class='mu'>💡 ${esc(s.exp)}</small>`:''}</span></div>`).join('')}</section><div class='ctr'><button class='b p' data-a='fine'>Torna ai compiti</button></div>`}
-const TABS=[['casa','🏠','Il mio animale'],['negozio','🛍️','Negozio','shop'],['isola','🏝️','Isola','isola'],['compiti','📝','Compiti','quiz']];
+const TABS=[['casa','🏠','Il mio animale'],['negozio','🛍️','Negozio','shop'],['isola','🏝️','Isola','isola'],['compiti','📝','Compiti','quiz'],['scambi','🤝','Scambi','trade']];
 function head(){
  const d=A.d;$('#hd').hidden=!d||A.closed;if(!d)return;$('#nm').textContent=d.me.nick;$('#cl').textContent=d.class;$('#st').textContent='⭐ '+d.me.stars;$('#st').setAttribute('aria-label',d.me.stars+' stelle');
- $('#nav').innerHTML=TABS.filter(t=>!t[3]||d.opt[t[3]]).map(t=>`<button class='tab ${A.v===t[0]?'on':''}' data-a='v' data-v='${t[0]}' ${A.v===t[0]?"aria-current='page'":''}><span aria-hidden='true'>${t[1]}</span>${t[2]}</button>`).join('');
+ $('#nav').innerHTML=TABS.filter(t=>!t[3]||d.opt[t[3]]).map(t=>`<button class='tab ${A.v===t[0]?'on':''}' data-a='v' data-v='${t[0]}' ${A.v===t[0]?"aria-current='page'":''}><span aria-hidden='true'>${t[1]}</span>${t[2]}${t[0]==='scambi'&&props().length?` (${props().length})`:''}</button>`).join('');
 }
 function render(){
  if(A.vid&&A.v==='compiti'&&$('#vbar')){head();return}
  const f=document.activeElement,k=f&&f.dataset&&f.dataset.a?`[data-a='${f.dataset.a}']`+['x','v','id'].filter(p=>f.dataset[p]!==undefined).map(p=>`[data-${p}='${CSS.escape(f.dataset[p])}']`).join(''):'';
  if(A.d){const t=TABS.find(x=>x[0]===A.v);if(t[3]&&!A.d.opt[t[3]]){A.v='casa';A.q=null}}
- head();$('#app').innerHTML=A.closed?closed():!A.d?(CODE?`<p class='ctr mu' style='margin-top:20vh'>Apro il tuo zoo…</p>`:login()):{casa,negozio,isola,compiti}[A.v]();
+ head();$('#app').innerHTML=A.closed?closed():!A.d?(CODE?`<p class='ctr mu' style='margin-top:20vh'>Apro il tuo zoo…</p>`:login()):{casa,negozio,isola,compiti,scambi}[A.v]();
  if(D3())Z3.mount($('#app'));if(k){const e=document.querySelector(k);if(e)e.focus({preventScroll:true})}
 }
 /* ---------- azioni ---------- */
@@ -109,9 +124,14 @@ document.addEventListener('click',async e=>{
  if(a==='vstart'){const q=A.d.quiz.find(y=>y.id===x);if(q)vidOn(q);return}
  if(a==='fatto'){t.disabled=true;try{const r=await rpc('student_task',{p_asg:x});toast(r.won?'+'+r.won+' ⭐':'Ottimo! L’insegnante lo vedrà.');await load()}catch(r){fail(r);await load()}render();return}
  if(a==='keep')return store.set(CODE,t.checked);
- if(a==='v'){A.v=t.dataset.v;A.res=null;vidOff();if(A.v!=='compiti')A.q=null;A.try={};scrollTo(0,0)}
+ if(a==='v'){A.v=t.dataset.v;A.res=null;vidOff();if(A.v!=='compiti')A.q=null;A.try={};A.t={};scrollTo(0,0)}
  else if(a==='ciao'||a==='festa'){SUONI.voice(A.d.me.sp);if(D3())Z3.play('me',a==='ciao'?'ciao':'happy');return}
  else if(a==='wear'||a==='buy')return act(a,x);
+ else if(a==='tw')A.t={who:x};
+ else if(a==='tg'||a==='tr')A.t[a[1]]=x;
+ else if(a==='toff'){t.disabled=true;return trade({act:'offer',p_who:A.t.who,p_give:A.t.g,p_want:A.t.r},'Proposta mandata! Ora decide il tuo compagno.')}
+ else if(a==='tyes'){if(A.t.ok!==x)A.t.ok=x;else{t.disabled=true;return trade({act:'yes',p_id:x},'Scambio fatto! Lo trovi nel tuo armadio.')}}
+ else if(a==='tno'){t.disabled=true;const mine=props(1).some(p=>p.id===x);return trade({act:'no',p_id:x},mine?'Proposta ritirata.':'Va bene così: hai detto di no.')}
  else if(a==='cat')A.c=x;
  else if(a==='rst')A.try={};
  else if(a==='try'){const c=AL.find(y=>y[0]===x)[4],w={...A.d.me.worn,...A.try};A.try[c]=w[c]===x?null:x}

@@ -7,7 +7,7 @@ function tourState(){
  s.kids=[K0('t1','Luna',0,26,12,['h2','n1'],{hat:'h2',neck:'n1'}),K0('t2','Leo',5,12,7,['e1'],{eyes:'e1'}),K0('t3','Mia',7,41,9,['b3'],{back:'b3'}),K0('t4','Teo',10,6,4,['n2'],{neck:'n2'}),K0('t5','Sole',13,18,15,['t2'],{toy:'t2'}),K0('t6','Gaia',19,8,3,[],{})];
  s.quiz=[z,h];s.kits=[{id:'x1',name:'Compiti perfetti',stars:3,lvl:1,accs:['n4'],deco:''},{id:'x2',name:'Bravo!',stars:2,lvl:0,accs:[],deco:''}];s.dx=['🌳','⛲','🌻'];
  s.teachers=[{id:'t0',name:'Maestra',ic:'👩‍🏫',show:true}];s.ann=[{id:'a1',title:'Venerdì gita!',text:'Ricordate lo zaino',ic:'🚌',st:'notizia'}];s.ev=[{id:'e1',name:'Notte stellata',th:'night',deco:['⛺'],stars:2,acc:'',lv:0,gm:'end',given:false}];
- s.goal={on:true,name:'Festa in giardino',ic:'🎉',kind:'stelle',target:100,gn:64,rew:'mezz’ora di giochi',deco:'🎪'};s.stu={on:true,shop:true,isola:true,quiz:true};
+ s.goal={on:true,name:'Festa in giardino',ic:'🎉',kind:'stelle',target:100,gn:64,rew:'mezz’ora di giochi',deco:'🎪'};s.stu={on:true,shop:true,isola:true,quiz:true,trade:false};
  s.asg=[{id:'g1',kind:'quiz',quiz:'zh',stars:2,min:50,due:'',note:''},{id:'g2',kind:'video',vid:'',dur:245,title:'Il ciclo dell’acqua',stars:1},{id:'g3',kind:'attivita',title:'Leggi pagina 12',stars:1}];
  s.log=[{t,x:'Luna: +1 ⭐'},{t:t-6e5,x:'Kit “Bravo!” a tutta la classe'}];for(let i=0;i<20;i++)s.days[dayK(t-i*864e5)]=i%7>4?{}:Object.fromEntries(s.kids.slice(0,5).map((k,j)=>[k.id,{stars:(i*3+j)%4}]));
  const at=new Date().toISOString(),D=[1,1,0,1,1,0,1,1].map(Boolean);TOT={cid:'tour',codes:s.kids.map((k,i)=>({kid:k.id,code:'PROVA'+'ABCDEFGH'[i]+'2345',seen:i<4?at:null})),res:[{kid:'t1',asg:'g1',good:6,total:8,stars:2,detail:D,at},{kid:'t2',asg:'g1',good:5,total:8,stars:2,detail:[1,0,0,1,1,0,1,1].map(Boolean),at},{kid:'t1',asg:'g2',good:1,total:1,stars:1,detail:[],at},{kid:'t4',asg:'g3',good:1,total:1,stars:0,detail:[],at}]};
@@ -25,13 +25,14 @@ const TOUR=[
 {v:'classe',s:'.kid .stp',t:'Dare i livelli',x:'Il livello lo decidi solo tu. Ogni 5 livelli intorno all’animale compare una luce, l’aura, sempre più bella. Il numero del livello lo vedi solo tu, i bambini vedono solo la luce.'},
 {v:'classe',s:'.kid .act',t:'Kit e armadio',x:'“Kit” consegna un pacchetto di premi già pronto. “Armadio” apre il guardaroba dell’animale.'},
 {v:'classe',s:'.kid .more',t:'I tre puntini',x:'Qui trovi la scheda dell’alunno e le azioni usate meno spesso: cambiare nickname, segnarlo assente per oggi, escluderlo dai premi o eliminarlo.'},
-{v:'classe',s:"#app label:has(#why)",t:'Il motivo delle stelle',x:'Se vuoi, scegli per cosa stai premiando: impegno, gentilezza, compiti. Vale per tutte le stelle che dai finché non lo cambi, e lo ritrovi nel Riepilogo.'},
+{v:'classe',s:"#app label:has(#why)",t:'Il motivo del premio',x:'Se vuoi, scegli per cosa stai premiando: impegno, gentilezza, compiti. Vale per tutti i premi che dai finché non lo cambi, e lo ritrovi nel Riepilogo.'},
+{v:'classe',s:'#motc',t:'I tuoi motivi',x:'Con “I tuoi motivi” ne aggiungi di nuovi, scritti da te. Descrivi il gesto, per esempio “Ha aspettato il suo turno”, senza nomi di bambini.',p:()=>S.mo=true},
 {v:'classe',s:'.duo>div:last-child',t:'Premiare tutta la classe',x:'Scegli un kit e premi “A tutta la classe”: tutti ricevono il premio insieme.'},
 {v:'classe',s:"[data-a='undo']",t:'Hai sbagliato? Annulla',x:'Se premi il pulsante sbagliato non succede niente di grave: “Annulla” torna indietro, fino a 30 volte.'},
 {v:'classe',s:"[data-a='hist']",t:'Cronologia',x:'La cronologia è l’elenco delle ultime cose fatte: stelle, premi, acquisti, compiti consegnati.',},
 {v:'classe',s:"[data-a='share']",t:'Copia con codice',x:'Crea un codice con tutta la classe, da portare su un altro computer senza account. Se usi l’account Google non ti serve.'},
-{v:'classe',s:'.card:has(#viewm)',t:'Vista, ordine e ricerca',x:'Qui scegli se vedere le schede grandi o tutti gli animali piccoli insieme, in quale ordine metterli, e cerchi un alunno per nome.'},
-{v:'classe',s:'.selbar',t:'Più alunni insieme',x:'Con “Seleziona più alunni” tocchi le schede che vuoi e poi dai stelle, livelli o kit a tutti i selezionati in una volta sola.',p:()=>{S.selmode=true;S.msel=['t1','t3']}},
+{v:'classe',s:'#bar',t:'Vista, ordine e ricerca',x:'Qui scegli se vedere le schede grandi o tutti gli animali piccoli insieme, in quale ordine metterli, e cerchi un alunno per nome.'},
+{v:'classe',s:'.selbar',t:'Più alunni insieme',x:'Con “Seleziona più alunni” tocchi gli animali che vuoi e poi, dalla barra in basso, dai stelle, livelli o kit a tutti i selezionati in una volta sola.',p:()=>{S.selmode=true;S.msel=['t1','t3']}},
 {v:'classe',s:"[data-a='auc']",t:'Mostrare o nascondere le aure',x:'Se le luci intorno agli animali distraggono, spegnile da qui.'},
 {v:'classe',s:'#grps',t:'I gruppi',x:'Con “Seleziona più alunni” puoi creare dei gruppi, scegliendoli tu o a caso. Poi basta toccare il nome del gruppo per selezionare tutti e premiarli insieme.',p:()=>S.kids.forEach((k,i)=>k.g=i<3?'Rossi':'Blu')},
 {c:'La scheda',v:'scheda',s:'#app .card',t:'La scheda dell’alunno',x:'Qui c’è tutto su un alunno. Puoi cambiargli nickname o animale, oppure segnarlo assente: chi è assente non riceve i premi dati alla classe.',p:()=>S.sel='t1'},
@@ -76,9 +77,9 @@ const TOUR=[
 {v:'riepilogo',s:'#rpk',t:'Alunno per alunno',x:'Per ognuno vedi stelle ricevute, compiti fatti e risposte giuste. L’ordine è alfabetico: non è una classifica.'},
 {c:'I premi',v:'kit',s:'#app .card:nth-of-type(2)',t:'I kit premio',x:'Un kit è un pacchetto di premi con un nome, per esempio “Compiti perfetti”. Lo prepari una volta e lo dai con un tocco, a uno o a tutti.'},
 {v:'kit',s:'#app .card:nth-of-type(3)',t:'Creare un kit',x:'Scrivi il nome, scegli stelle, livelli, decorazione e accessori, poi premi “Crea kit”.'},
-{v:'scambi',s:'#app .card',t:'Scambi e regali',x:'Due alunni possono scambiarsi oggetti o farsi un regalo. Scegli i due nomi, tocca gli oggetti e conferma: lo scambio lo fai sempre tu.'},
+{v:'scambi',s:'#app .card',t:'Scambi e regali',x:'Due alunni possono scambiarsi oggetti o farsi un regalo. Scegli i due nomi, tocca gli oggetti e conferma.'},
 {c:'Gli alunni a casa',v:'alunni',s:'#app .card',t:'Aprire l’accesso agli alunni',x:'Se vuoi, ogni bambino può entrare nel suo zoo da un tablet o da un computer. Questo pulsante apre o chiude l’accesso quando vuoi. Prima chiedi alla scuola se occorre avvisare le famiglie.'},
-{v:'alunni',s:'.sw',t:'Cosa possono fare',x:'Scegli tu se gli alunni possono usare il negozio, vedere l’isola e fare i compiti.'},
+{v:'alunni',s:'.sw',t:'Cosa possono fare',x:'Scegli tu se gli alunni possono usare il negozio, vedere l’isola, fare i compiti e proporsi scambi tra compagni. Gli scambi all’inizio sono spenti.'},
 {v:'alunni',s:'#app .card:nth-of-type(2)',t:'Le tessere',x:'Ogni alunno ha una tessera con un codice e un QR da inquadrare. Premi “Stampa le tessere” e ritagliale. Se una si perde, “Rinnova” crea un codice nuovo e quello vecchio smette di funzionare.'},
 {c:'Classi e account',v:'classi',s:'#app .card',t:'Il tuo account',x:'Puoi usare il sito senza account: i dati restano su questo computer. Se accedi con Google le classi si salvano online e le ritrovi su ogni dispositivo.'},
 {v:'classi',s:'#app .card:nth-of-type(2)',t:'Le tue classi',x:'Qui crei, apri, rinomini, duplichi o elimini le classi. Quando una classe è online compare il pulsante “Condivisione”, per lavorarci insieme ad altri docenti: le modifiche si vedono subito.'},
@@ -107,7 +108,7 @@ function tourKey(k){if(k==='x')tourOff();else if(k==='s'){TO.say=!TO.say;tourGo(
 document.addEventListener('keydown',e=>{if(!TO||e.target.matches('select'))return;const k={ArrowRight:'+',ArrowLeft:'-',Escape:'x'}[e.key];if(k){e.preventDefault();tourKey(k)}});
 function tourGo(i){
  const t=TOUR[i],n=TOUR.length,caps=TOUR.map((x,j)=>[j,x.c]).filter((x,j)=>!j||TOUR[j-1].c!==x[1]),cap=caps.filter(x=>x[0]<=i).pop();TO.i=i;
- Object.assign(S,{selmode:false,msel:[],hist:false,sh:false,qe:null,ia:null,play:null,me:null,ged:false,ct:'quiz',vm:'full',sel:null});catS().ed=false;S.drafts={};S.view=t.v;if(t.p)t.p();
+ Object.assign(S,{selmode:false,msel:[],selx:false,mo:false,hist:false,sh:false,qe:null,ia:null,play:null,me:null,ged:false,ct:'quiz',vm:'full',sel:null});catS().ed=false;S.drafts={};S.view=t.v;if(t.p)t.p();
  if(S.qe&&!S.qe.dq)S.qe.dq={img:null,oi:[null,null,null,null],rect:null,c1:null};render();
  $('#tour').innerHTML=`<div class='top' style='gap:8px'><span class='mu'>Passo ${i+1} di ${n}</span><button class='b' data-t='x'>✕ Chiudi la guida</button></div><div class='pg' style='margin:8px 0'><i style='width:${(i+1)/n*100}%'></i></div><div aria-live='polite'><h2>${t.t}</h2><p>${t.x}</p></div><div class='nav'><button class='b' data-t='-' ${i?'':'disabled'}>← Indietro</button><button class='b p' data-t='+'>${i===n-1?'Fine':'Avanti →'}</button></div><div class='row'><select id='tcap' aria-label='Vai a un argomento'>${caps.map(c=>`<option value='${c[0]}' ${c===cap?'selected':''}>${c[1]}</option>`).join('')}</select>${window.speechSynthesis?`<button class='b' data-t='s' aria-pressed='${TO.say}'>${TO.say?'🔊 Lettura accesa':'🔈 Leggi ad alta voce'}</button>`:''}</div>`;
  $('#tour').scrollTop=0;$("#tour [data-t='+']").focus({preventScroll:true});
