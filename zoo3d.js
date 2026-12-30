@@ -2,7 +2,7 @@
 // Un solo contesto WebGL disegna tutto e copia il risultato nelle singole tele: così una classe intera resta leggera.
 // Se il 3D non è disponibile le pagine restano con i simboli.
 import * as T from './vendor/three-0.188.min.js';
-import { makeAcc, has, tick } from './cosmetici3d.js';
+import { makeAcc, has, tick, makeHuman, lookOf } from './cosmetici3d.js';
 import { Island } from './isola3d.js';
 const PI = Math.PI, CALM = matchMedia('(prefers-reduced-motion:reduce)'), dpr = () => Math.min(devicePixelRatio || 1, 2);
 let R = null, META = null, ENV = null;
@@ -142,6 +142,8 @@ export class Pet {
 }
 // hi = modello dettagliato, solo per l’animale grande dell’armadio.
 export const makePet = async (sp, seed, hi) => { const n = SPN[sp] || SPN[0]; return new Pet(n, await loadGeo(hi ? n : n + '.lo'), seed) };
+// Il personaggio del docente nelle anteprime: si comporta come un animale fermo.
+class Hum { constructor(look) { this.g = new T.Group(); this.o = makeHuman(look, basic()); this.g.add(this.o); this.M = { tall: 1.5, wide: .42, long: [-.3, .4] }; this.worn = look.look && look.look.w || {}; this.an = 0; this.ev = -9 } play() { this.ev = this.t || 0 } update(t) { this.t = t; tick(this.o, t); const e = (t - this.ev) / .9; this.o.position.y = Math.abs(sin(t * 1.4)) * .02 + (e >= 0 && e < 1 ? sin(e * PI) * .25 : 0); this.o.rotation.z = sin(t * 1.4) * .025 } dispose() { this.g.removeFromParent(); this.o.traverse(x => x.geometry && x.geometry.dispose()) } }
 export const dressPet = (p, d) => { p.wear(d.worn, d.off); p.aura(d.n || 0, d.n ? MET[d.n - 1][1] : '') };
 
 /* ---------- disegno ---------- */
@@ -171,6 +173,7 @@ function draw(e, t) {
 }
 async function sync(e, d) {
   const sig = JSON.stringify(d); if (sig === e.sig) return; e.sig = sig; e.d = d;
+  if (d.hum) { if (e.pet) e.pet.dispose(); e.pet = new Hum(d.hum); if (e.el && e.cv.parentNode !== e.el) e.el.replaceChildren(e.cv); return draw(e, now()) }
   if (!e.pet || e.pet.n !== SPN[d.sp]) { const want = d.sp; let p; try { p = await makePet(want, e.seed, e.hi) } catch (x) { e.sig = ''; return } if (e.d.sp !== want) return p.dispose(); if (e.pet) e.pet.dispose(); e.pet = p }
   dressPet(e.pet, e.d); if (e.el && e.cv.parentNode !== e.el) e.el.replaceChildren(e.cv); draw(e, now());
 }
@@ -207,7 +210,7 @@ function loop(ms) {
   slow = slow * .9 + dt * .1; if (slow > .04) cap = Math.max(1, cap * .93); else if (slow < .024) cap = Math.min(60, cap + .3);
   for (let i = 0, n = Math.min(L.length, Math.ceil(cap)); i < n; i++)draw(L[ptr++ % L.length], t);
 }
-export const Z = window.Z3 = { ok: false, get: () => null, isola: () => null, mount, geo: loadGeo, play: (id, e = 'happy') => { for (const [k, x] of TH3) if (k.endsWith(id) && x.pet) x.pet.play(e); if (isl) isl.play(id, e) }, walk: (key, v) => { const e = TH3.get(key); if (e) e.walk = v }, stats: () => ({ cap, slow, n: TH3.size, tris: R.info.render.triangles, isl: isl && isl.q }) };
+export const Z = window.Z3 = { ok: false, look: lookOf, get: () => null, isola: () => null, mount, geo: loadGeo, play: (id, e = 'happy') => { for (const [k, x] of TH3) if (k.endsWith(id) && x.pet) x.pet.play(e); if (isl) isl.play(id, e) }, walk: (key, v) => { const e = TH3.get(key); if (e) e.walk = v }, stats: () => ({ cap, slow, n: TH3.size, tris: R.info.render.triangles, isl: isl && isl.q, px: isl && [isl.cv.width, isl.cv.height], I: isl }) };
 try {
   init(); sc = new T.Scene(); lights(sc); cam = new T.PerspectiveCamera(24, 1, .05, 200);
   IO = new IntersectionObserver(l => l.forEach(x => x.target.e3.vis = x.isIntersecting), { rootMargin: '80px' });

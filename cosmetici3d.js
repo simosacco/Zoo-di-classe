@@ -145,9 +145,28 @@ const DEC = {
   '🌴': k => { k.add(tube([[0, 0, 0], [.05, .5, 0], [.17, 1.0, 0], [.34, 1.42, 0]], .075, 16), '#b98a56', { g: 0, f: (x, y) => Math.sin(y * 42) > 0 ? '#b98a56' : '#a3764a' }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; for (let j = 0; j < 6; j++) { const t = (j + .5) / 6; k.add(sph(1, 10, 6), i % 2 ? '#3f9e4d' : '#55b862', { p: [.34 + Math.cos(a) * t * .68, 1.46 + .2 * Math.sin(t * 2.4) - t * t * .42, Math.sin(a) * t * .68], s: [.1, .02, .13 * Math.sin(t * 2.6 + .35)], r: [0, -a, .55 - t * 1.6, 'YXZ'], g: .2 }) } } for (const [x, z] of [[.3, .1], [.42, .03], [.3, -.08]]) k.add(sph(.075, 12, 10), '#6b4526', { p: [x, 1.36, z] }) },
   '⛺': k => { k.add(ext([[-.62, 0], [.62, 0], [0, .78]], .95, .02), '#ff9f43', { g: .1 }).add(ext([[-.36, 0], [.36, 0], [0, .62]], .02, .004), '#5b3218', { p: [0, .005, .5], g: 0 }).add(ext([[-.36, 0], [-.2, 0], [0, .62]], .03, .006), '#ffd08a', { p: [0, .006, .515] }).add(ext([[.36, 0], [.2, 0], [0, .62]], .03, .006), '#ffd08a', { p: [0, .006, .515] }).add(cyl(.016, .016, .24, 8), '#7a4a22', { p: [0, .86, .47] }).add(ext([[0, .07], [.18, 0], [0, -.07]], .01, .004), '#22b8cf', { p: [0, .92, .47] }) },
 };
-// Maestri: stesso stile degli animali (testa grande, forme morbide).
-const HUM = { '👩‍🏫': ['#8a4b2a', '#3fa27a', 1], '👨‍🏫': ['#4a3324', '#3b6fe0', 0], '🧑‍🏫': ['#d8a24a', '#ff8a4a', 2], '🧙‍♀️': ['#b0572f', '#7a4fd6', 1, 'h7'], '🧙‍♂️': ['#eceff5', '#4a5fd6', 3, 'h7'], '🦸': ['#2b2b33', '#e5484d', 0, 'b2'] };
-function human(ic) { return k => { const [hair, c, st] = HUM[ic] || HUM['👩‍🏫'], sk = '#f7c9a0'; k.add(lat([[0, .82], [.14, .8], [.2, .66], [.25, .42], [.31, .26], [.28, .23], [0, .24]]), c, { g: .1 }).add(sph(.37, 28, 20), sk, { p: [0, 1.12, .02], s: [1.05, .97, .97], g: .1 }).add(sph(.39, 28, 16, 0, TAU, 0, PI * .53), hair, { p: [0, 1.15, -.035], r: [-.42, 0, 0], s: [1.06, 1.0, 1.02], g: .25 }).add(sph(.02, 8, 6), '#ef9f7c', { p: [0, 1.06, .385] }).add(tube([[-.07, 1.0, .36], [0, .97, .375], [.07, 1.0, .36]], .01, 10), '#8a3b2a').add(tor(.13, .03), '#ffffff', { p: [0, .79, .02], r: [PI / 2, 0, 0] }); for (const s of [1, -1]) { k.add(sph(.045, 14, 10), '#231815', { p: [s * .14, 1.12, .34], s: [.9, 1.25, .6], g: 1 }).add(sph(.014, 8, 6), '#fff', { p: [s * .13, 1.145, .372], g: .6 }).add(sph(.05, 10, 8), '#ff9d9d', { p: [s * .22, 1.03, .3], s: [1.1, .65, .4], g: 0 }).add(cyl(.065, .075, .26, 14), '#3a4152', { p: [s * .11, .16, 0] }).add(sph(.095, 14, 10), '#5b3218', { p: [s * .115, .055, .05], s: [1, .6, 1.4], g: .4 }).add(tube([[s * .18, .7, 0], [s * .31, .55, .05], [s * .33, .4, .12]], .062, 12), c, { g: .1 }).add(sph(.065, 12, 10), sk, { p: [s * .33, .37, .14], g: .1 }); if (st === 1) k.add(sph(.15, 16, 12), hair, { p: [s * .33, .95, -.08], s: [.75, 1.5, .8], g: .25 }); if (st === 2) k.add(sph(.12, 14, 10), hair, { p: [s * .32, 1.33, -.08], g: .25 }) } if (st === 3) k.add(sph(.2, 16, 12), hair, { p: [0, .87, .25], s: [1.15, 1.2, .55], g: .1 }); if (ic === '👨‍🏫') { const e = new Kit(); EYES.e3(e, .14, .055); const g = e.done(k.mat); g.position.set(0, 1.12, .36); k.sub(g) } }}
+// Maestri: stesso stile degli animali (testa grande, forme morbide). L’aspetto di partenza dipende dal personaggio scelto.
+// sk pelle, hc colore capelli, hs pettinatura, bd barba, cc giacca, tr pantaloni, w cosmetici indossati.
+const HUM = { '👩‍🏫': { hc: '#8a4b2a', cc: '#3fa27a', hs: 1 }, '👨‍🏫': { hc: '#4a3324', cc: '#3b6fe0', hs: 0, w: { eyes: 'e3' } }, '🧑‍🏫': { hc: '#d8a24a', cc: '#ff8a4a', hs: 2 }, '🧙‍♀️': { hc: '#b0572f', cc: '#7a4fd6', hs: 1, w: { hat: 'h7' } }, '🧙‍♂️': { hc: '#eceff5', cc: '#4a5fd6', hs: 0, bd: 1, w: { hat: 'h7' } }, '🦸': { hc: '#2b2b33', cc: '#e5484d', hs: 0, w: { back: 'b2' } } };
+export const lookOf = t => ({ sk: '#f7c9a0', bd: 0, tr: '#3a4152', w: {}, ...(HUM[t.ic] || HUM['👩‍🏫']), ...(t.look || {}) });
+function human(L) {
+  return k => {
+    const { sk, hc: hair, hs: st, bd, cc: c, tr } = L, H = { g: .25 };
+    k.add(lat([[0, .82], [.14, .8], [.2, .66], [.25, .42], [.31, .26], [.28, .23], [0, .24]]), c, { g: .1 }).add(sph(.37, 28, 20), sk, { p: [0, 1.12, .02], s: [1.05, .97, .97], g: .1 }).add(sph(.02, 8, 6), new T.Color(sk).multiply(new T.Color('#f2b49a')), { p: [0, 1.06, .385] }).add(tube([[-.07, 1.0, .36], [0, .97, .375], [.07, 1.0, .36]], .01, 10), '#8a3b2a').add(tor(.13, .03), '#ffffff', { p: [0, .79, .02], r: [PI / 2, 0, 0] });
+    if (st !== 6) k.add(sph(.39, 28, 16, 0, TAU, 0, PI * .53), hair, { p: [0, 1.15, -.035], r: [-.42, 0, 0], s: [1.06, 1.0, 1.02], ...H });
+    if (st === 3) k.add(sph(.15, 18, 14), hair, { p: [0, 1.56, -.12], ...H }); // chignon
+    if (st === 4) for (let i = 0; i < 26; i++) { const y = 1 - i / 25 * 1.05, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4; if (Math.cos(a) * r > .55 && y < .75) continue; k.add(sph(.125, 12, 9), hair, { p: [Math.sin(a) * r * .38, 1.16 + y * .36, Math.cos(a) * r * .36 - .05], ...H }) } // ricci
+    if (st === 5) k.add(sph(.1, 14, 10), hair, { p: [0, 1.32, -.4], ...H }).add(sph(.13, 14, 12), hair, { p: [0, 1.08, -.5], s: [.8, 1.7, .8], r: [.25, 0, 0], ...H }); // coda
+    for (const s of [1, -1]) {
+      k.add(sph(.045, 14, 10), '#231815', { p: [s * .14, 1.12, .34], s: [.9, 1.25, .6], g: 1 }).add(sph(.014, 8, 6), '#fff', { p: [s * .13, 1.145, .372], g: .6 }).add(sph(.05, 10, 8), new T.Color(sk).lerp(new T.Color('#ff6f78'), .38), { p: [s * .22, 1.03, .3], s: [1.1, .65, .4], g: 0 }).add(cyl(.065, .075, .26, 14), tr, { p: [s * .11, .16, 0] }).add(sph(.095, 14, 10), '#5b3218', { p: [s * .115, .055, .05], s: [1, .6, 1.4], g: .4 }).add(tube([[s * .18, .7, 0], [s * .31, .55, .05], [s * .33, .4, .12]], .062, 12), c, { g: .1 }).add(sph(.065, 12, 10), sk, { p: [s * .33, .37, .14], g: .1 });
+      if (st === 6) k.add(sph(.07, 12, 10), sk, { p: [s * .385, 1.1, 0], s: [.5, 1, .8], g: .1 });
+      if (st === 1) k.add(sph(.15, 16, 12), hair, { p: [s * .33, .95, -.08], s: [.75, 1.5, .8], ...H });
+      if (st === 2) k.add(sph(.12, 14, 10), hair, { p: [s * .32, 1.33, -.08], ...H });
+      if (bd) k.add(sph(.09, 12, 10), hair, { p: [s * .055, 1.015, .355], s: [.9, .3, .4], r: [0, 0, s * -.25], g: .1 });
+    }
+    if (bd) k.add(sph(.2, 16, 12), hair, { p: [0, .87, .25], s: [1.15, 1.2, .55], g: .1 });
+  }
+}
 
 /* ---------- costruzione ---------- */
 const ALLB = { hat: HAT, eyes: EYES, neck: NECK, back: BACK, toy: TOY };
@@ -157,5 +176,10 @@ export const has = (c, id) => !!(ALLB[c] && ALLB[c][id]);
 export const makeAcc = (c, id, mat, w = .19, r = .07) => finish(new Kit(), mat, ALLB[c][id], w, r);
 export const hasDeco = e => !!DEC[e];
 export const makeDeco = (e, mat) => finish(new Kit(), mat, DEC[e]);
-export function makeHuman(ic, mat) { const o = finish(new Kit(), mat, human(ic)), x = (HUM[ic] || [])[3]; if (x) { const c = x[0] === 'h' ? 'hat' : 'back', a = makeAcc(c, x, mat); if (c === 'hat') { a.position.set(0, 1.44, -.03); a.scale.setScalar(1.02) } else a.position.set(0, .62, -.2); o.add(a); o.userData.live.push(...a.userData.live) } return o }
+// t = { ic, look }: personaggio di partenza e modifiche del docente.
+export function makeHuman(t, mat) {
+  const L = lookOf(t), o = finish(new Kit(), mat, human(L)), at = { hat: [[0, 1.44, -.03], 1.02], eyes: [[0, 1.12, .36], 1], neck: [[0, .77, .03], .19], back: [[0, .62, -.2], 1], toy: [[.78, 0, .2], 1] };
+  for (const c in at) { const id = L.w[c]; if (!id || !has(c, id)) continue; const a = makeAcc(c, id, mat, .14, .055), [p, s] = at[c]; a.position.set(...p); a.scale.setScalar(s); o.add(a); o.userData.live.push(...a.userData.live) }
+  return o;
+}
 export const tick = (o, t) => { for (const x of o.userData.live) x.userData.anim(x, t) };

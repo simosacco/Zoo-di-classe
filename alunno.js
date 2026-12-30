@@ -1,28 +1,29 @@
 /* Pagina dell’alunno. Mostra solo ciò che il server le manda: prezzi, stelle e correzioni si decidono là. */
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const img=s=>/^data:image\/(png|jpe?g|webp|gif);base64,/.test(s||'')?esc(s):'';
-const A={v:'casa',d:null,c:'hat',try:{},say:null,q:null,res:null,msg:'',closed:false};
+const A={v:'casa',d:null,c:'hat',try:{},say:null,q:null,vid:null,res:null,msg:'',closed:false};
 let CODE='',TT;
 const store={get:()=>{try{return sessionStorage.zooA||localStorage.zooA||''}catch{return ''}},set(c,keep){try{sessionStorage.zooA=c;if(keep)localStorage.zooA=c;else delete localStorage.zooA}catch{}},keep(){try{return !!localStorage.zooA}catch{return false}},out(){try{delete sessionStorage.zooA;delete localStorage.zooA}catch{}}};
 const normCode=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
 const D3=()=>!!(window.Z3&&Z3.ok);
 const p3=(id,sp,w,h,x='')=>`<span class='p3' data-p3='${id}' data-slot='a' data-w='${w}' data-h='${h}' ${x} style='width:${w}px;height:${h}px;--pe:${Math.round(h*.5)}px'><span class='pe'>${SPEC[sp]}</span></span>`;
+const pr=a=>A.d.shop&&A.d.shop.price[a[0]]!==undefined?+A.d.shop.price[a[0]]:a[3],hid=a=>!!A.d.shop&&A.d.shop.hide.includes(a[0]);
 const accI=(a,px)=>`<span class='i3' ${D3()?`data-i3='${a[0]}' data-px='${px}'`:''}>${a[1]}</span>`;
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(TT);TT=setTimeout(()=>e.classList.remove('on'),4000)};
 async function rpc(n,b){
  let r;try{r=await fetch(ZOO_CONFIG.url+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:ZOO_CONFIG.key,'Content-Type':'application/json'},body:JSON.stringify({p_code:CODE,...b})})}catch{throw Error('rete')}
  const j=await r.json().catch(()=>null);if(!r.ok)throw Error(j&&j.message||'errore');return j;
 }
-const ERR={rete:'Connessione assente: riprova tra poco.','stelle insufficienti':'Non hai abbastanza stelle.','negozio chiuso':'Il negozio adesso è chiuso.','compito già consegnato':'Hai già consegnato questo compito.','compito non più disponibile':'Questo compito non c’è più.'};
+const ERR={rete:'Connessione assente: riprova tra poco.','stelle insufficienti':'Non hai abbastanza stelle.','negozio chiuso':'Il negozio adesso è chiuso.','oggetto non disponibile':'Questo oggetto adesso non è in vendita.','compito già consegnato':'Hai già consegnato questo compito.','compito non più disponibile':'Questo compito non c’è più.'};
 function fail(e){
  if(e.message==='codice non valido'){out('Questo codice non funziona. Controllalo o chiedi una nuova tessera.');return}
- if(e.message==='accesso chiuso'){A.closed=true;A.q=null;render();return}
+ if(e.message==='accesso chiuso'){A.closed=true;A.q=null;vidOff();render();return}
  if(!A.d){A.msg=ERR[e.message]||'Qualcosa non ha funzionato. Riprova.';render()}else toast(ERR[e.message]||'Qualcosa non ha funzionato. Riprova.');
 }
-function out(m){CODE='';store.out();Object.assign(A,{d:null,q:null,res:null,try:{},v:'casa',closed:false,msg:m||''});render()}
+function out(m){CODE='';vidOff();SUONI.stop();store.out();Object.assign(A,{d:null,q:null,res:null,try:{},v:'casa',closed:false,msg:m||''});render()}
 let seq=0;
 function got(d){const o=A.d;A.closed=false;if(d.same)return false;A.d=d;if(o&&d.me.stars>o.me.stars&&D3())setTimeout(()=>Z3.play('me'),80);return true}
-async function load(){const n=++seq,was=A.closed;try{const d=await rpc('student_get',{known:A.closed||!A.d?0:A.d.rev});if(n!==seq)return;if((got(d)||was)&&!A.q)render();else head()}catch(e){if(n===seq&&!(e.message==='rete'&&A.d))fail(e)}}
+async function load(){const n=++seq,was=A.closed;try{const d=await rpc('student_get',{known:A.closed||!A.d?0:A.d.rev});if(n!==seq)return;if((got(d)||was)&&!A.q&&!A.vid)render();else head()}catch(e){if(n===seq&&!(e.message==='rete'&&A.d))fail(e)}}
 async function enter(c,keep){CODE=normCode(c);if(CODE.length!==10){A.msg='Il codice ha 10 lettere e numeri.';CODE='';render();return}A.msg='';store.set(CODE,keep);await load()}
 
 /* ---------- pagine ---------- */
@@ -35,17 +36,34 @@ function casa(){
 <label class='sw' style='justify-content:center'><input type='checkbox' data-a='keep' ${store.keep()?'checked':''}>Ricordami su questo dispositivo (non usarlo su un computer di scuola)</label>`;
 }
 function negozio(){
- const m=A.d.me,L=AL.filter(a=>A.c==='all'||a[4]===A.c),w={...m.worn,...A.try},T=Object.values(A.try).filter(Boolean).map(id=>AL.find(a=>a[0]===id)).filter(a=>!m.owned.includes(a[0]));
- return `<div class='cat'><section class='card ctr prev'><b>Prova</b><div class='big ${D3()?'d3':''}' style='margin:10px 0'>${D3()?p3('try',m.sp,300,290,"data-spin='1'"):`<span style='font-size:110px'>${SPEC[m.sp]}</span>`}</div>${T.map(a=>`<div class='qrow'><span>${accI(a,40)} ${esc(a[2])}</span><button class='b p' data-a='buy' data-x='${a[0]}' ${m.stars<a[3]?'disabled':''}>${m.stars<a[3]?`Mancano ${a[3]-m.stars} ⭐`:`Compra per ${a[3]} ⭐`}</button></div>`).join('')||`<p class='mu'>Tocca un oggetto per provarlo: non spendi niente finché non lo compri.</p>`}${Object.keys(A.try).length?`<button class='b' data-a='rst'>Togli le prove</button>`:''}</section>
-<section class='card'><h2>Negozio</h2><div class='chips' style='margin-top:10px'>${[['all','Tutti']].concat(Object.entries(CAT)).map(([c,n])=>`<button class='b ${A.c===c?'p':''}' data-a='cat' data-x='${c}' aria-pressed='${A.c===c}'>${n}</button>`).join('')}</div><div class='ctg'>${L.map(a=>{const on=w[a[4]]===a[0],r=RAR[rar(a[3])];return `<button class='ct ${on?'on':''}' data-a='try' data-x='${a[0]}' aria-pressed='${on}'>${accI(a,84)}<b>${esc(a[2])}</b><span class='rar' style='background:${r[1]}'>${r[0]}</span><small>${m.owned.includes(a[0])?'✔ ce l’hai':a[3]+' ⭐'}</small></button>`}).join('')}</div></section></div>`;
+ const m=A.d.me,L=AL.filter(a=>(A.c==='all'||a[4]===A.c)&&(!hid(a)||m.owned.includes(a[0]))),w={...m.worn,...A.try},T=Object.values(A.try).filter(Boolean).map(id=>AL.find(a=>a[0]===id)).filter(a=>!m.owned.includes(a[0]));
+ return `<div class='cat'><section class='card ctr prev'><b>Prova</b><div class='big ${D3()?'d3':''}' style='margin:10px 0'>${D3()?p3('try',m.sp,300,290,"data-spin='1'"):`<span style='font-size:110px'>${SPEC[m.sp]}</span>`}</div>${T.map(a=>`<div class='qrow'><span>${accI(a,40)} ${esc(a[2])}</span><button class='b p' data-a='buy' data-x='${a[0]}' ${m.stars<pr(a)?'disabled':''}>${m.stars<pr(a)?`Mancano ${pr(a)-m.stars} ⭐`:`Compra per ${pr(a)} ⭐`}</button></div>`).join('')||`<p class='mu'>Tocca un oggetto per provarlo: non spendi niente finché non lo compri.</p>`}${Object.keys(A.try).length?`<button class='b' data-a='rst'>Togli le prove</button>`:''}</section>
+<section class='card'><h2>Negozio</h2><div class='chips' style='margin-top:10px'>${[['all','Tutti']].concat(Object.entries(CAT)).map(([c,n])=>`<button class='b ${A.c===c?'p':''}' data-a='cat' data-x='${c}' aria-pressed='${A.c===c}'>${n}</button>`).join('')}</div><div class='ctg'>${L.map(a=>{const on=w[a[4]]===a[0],r=RAR[rar(a[3])];return `<button class='ct ${on?'on':''}' data-a='try' data-x='${a[0]}' aria-pressed='${on}'>${accI(a,84)}<b>${esc(a[2])}</b><span class='rar' style='background:${r[1]}'>${r[0]}</span><small>${m.owned.includes(a[0])?'✔ ce l’hai':pr(a)+' ⭐'}</small></button>`}).join('')}</div></section></div>`;
 }
 function isola(){
- const I=A.d.isola;if(!D3())return `<section class='card'><h2>L’isola della classe</h2><p class='mu'>Questo dispositivo non può mostrare l’isola in 3D.</p><div class='row'>${(I.kids||[]).map(k=>`<span class='ct'><span style='font-size:44px'>${SPEC[k.sp]}</span><b>${esc(k.nick)}</b></span>`).join('')}</div></section>`;
- return `<section class='island i3d' data-isola>${I.ev?`<div class='bn'>${esc(I.ev.name)}</div>`:''}${(I.teachers||[]).map(t=>`<span class='tc3'>${esc(t.name)}</span>`).join('')}${(I.kids||[]).map(k=>`<button class='pt3' data-a='say' data-id='${esc(k.id)}' aria-label='${esc(k.nick)}${k.me?' (il tuo)':''}'>${k.me||A.say===k.id?`<small>${k.me?'Tu':esc(k.nick)}</small>`:''}</button>`).join('')}</section><p class='mu ctr'>Trascina l’isola per girarla. Tocca un animale per salutarlo.</p>`;
+ const I=A.d.isola;if(!D3())return `<section class='card'><h2>L’isola della classe</h2>${I.goal?goalBar(I.goal):''}<p class='mu'>Questo dispositivo non può mostrare l’isola in 3D.</p><div class='row'>${(I.kids||[]).map(k=>`<span class='ct'><span style='font-size:44px'>${SPEC[k.sp]}</span><b>${esc(k.nick)}</b></span>`).join('')}</div></section>`;
+ return `<section class='island i3d' data-isola>${I.ev||I.goal?`<div class='itop'>${I.ev?`<div class='bn bn-festa'>${esc(I.ev.name)}</div>`:''}${I.goal?goalBar(I.goal):''}</div>`:''}${ictl(1,1)}${(I.teachers||[]).map(t=>`<span class='tc3'>${esc(t.name)}</span>`).join('')}${(I.kids||[]).map(k=>`<button class='pt3' data-a='say' data-id='${esc(k.id)}' aria-label='${esc(k.nick)}${k.me?' (il tuo)':''}'>${k.me||A.say===k.id?`<small>${k.me?'Tu':esc(k.nick)}</small>`:''}</button>`).join('')}</section><p class='mu ctr'>Trascina l’isola per girarla, usa ＋ e － per ingrandirla. Tocca un animale per salutarlo.</p>`;
 }
 function compiti(){
- if(A.res)return risultato();if(A.q)return domanda();const Q=A.d.quiz||[];
- return `<section class='card'><h2>Compiti</h2>${Q.map(q=>`<div class='qrow'><span><b>${esc(q.title)}</b><br><small class='mu'>${q.n} domande${q.total!=null?` · giuste ${q.good} su ${q.total}${q.won?` · +${q.won} ⭐`:''}`:q.stars?` · fino a ${q.stars} ⭐`:''}</small></span>${q.total!=null?`<span class='badge'>✔ Consegnato</span>`:`<button class='b p' data-a='start' data-x='${esc(q.id)}'>Inizia</button>`}</div>`).join('')||`<p class='mu'>Nessun compito per ora.</p>`}</section>`;
+ if(A.res)return risultato();if(A.q)return domanda();if(A.vid)return video();const Q=A.d.quiz||[],K={quiz:'📝',video:'🎬',attivita:'📖'},D=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?' · entro il '+new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long'}):'',btn=q=>q.kind==='video'?`<button class='b p' data-a='vstart' data-x='${esc(q.id)}'>${q.sec>5?'Continua':'Guarda'}</button>`:q.kind==='attivita'?`<button class='b p' data-a='fatto' data-x='${esc(q.id)}'>Ho finito</button>`:`<button class='b p' data-a='start' data-x='${esc(q.id)}'>Inizia</button>`;
+ return `<section class='card'><h2>Compiti</h2>${Q.map(q=>`<div class='qrow'><span><b>${K[q.kind]||''} ${esc(q.title)}</b>${q.note?`<br>${esc(q.note)}`:''}<br><small class='mu'>${q.kind==='video'?'video di '+mmss(q.dur):q.kind==='attivita'?'attività':q.n+(q.n===1?' domanda':' domande')}${q.total!=null?`${q.kind==='quiz'?` · giuste ${q.good} su ${q.total}`:''}${q.won?` · +${q.won} ⭐`:''}`:(q.stars?` · fino a ${q.stars} ⭐`:'')+D(q.due)}</small></span>${q.total!=null?`<span class='badge'>✔ Fatto</span>`:btn(q)}</div>`).join('')||`<p class='mu'>Nessun compito per ora.</p>`}</section>`;
+}
+/* Video: si può fermare e tornare indietro, mai saltare avanti. Il server accetta solo il tempo davvero passato. */
+const video=()=>{const V=A.vid;return `<section class='card ctr'><h2>${esc(V.title)}</h2><div class='ytb'></div><div class='pg' style='margin-top:12px'><i id='vbar' style='width:${V.max/V.dur*100}%'></i></div><p id='vtx' class='mu' role='status'>Carico il video…</p><div class='row'><button class='b' data-a='vback'>⏪ Indietro 10 secondi</button><button class='b p' data-a='vplay'>▶ Guarda</button><button class='b' data-a='vesci'>Chiudi</button></div><p class='mu'>Puoi fermarti e tornare indietro, ma non andare avanti. Se chiudi, riprendi da qui.</p></section>`};
+function vidOff(){if(A.vid){clearInterval(A.vid.iv);A.vid=null}}
+async function vidOn(q){
+ const V=A.vid={id:q.id,vid:q.vid,title:q.title,dur:+q.dur,max:+q.sec||0,last:0};render();scrollTo(0,0);const tx=t=>{const e=$('#vtx');if(e&&A.vid===V)e.textContent=t};
+ const beat=async()=>{if(V.busy)return;V.busy=1;V.last=Date.now();try{const r=await rpc('student_task',{p_asg:V.id,p_sec:Math.floor(V.max*10)/10});if(A.vid!==V)return;if(r.done){vidOff();toast(r.won?'Bravo! Hai visto tutto: +'+r.won+' ⭐':'Bravo! Hai visto tutto il video.');await load();render()}else V.srv=r.sec}catch(e){if(A.vid!==V)return;if(e.message!=='rete'){vidOff();await load();fail(e);render()}else tx('Connessione assente: aspetto che torni…')}finally{V.busy=0}};
+ try{
+  V.p=await ytPlayer($('.ytb'),V.vid,{error:()=>tx('Questo video adesso non si apre. Dillo all’insegnante.'),state:s=>{if(A.vid!==V)return;const b=$("[data-a='vplay']");if(b)b.textContent=s===1?'⏸ Pausa':'▶ Guarda'}});
+  if(A.vid!==V)return;if(V.max>2)V.p.seekTo(Math.max(0,V.max-2),true);await beat();if(A.vid!==V)return;tx(mmss(V.max)+' di '+mmss(V.dur));
+  V.iv=setInterval(()=>{
+   const s=V.p.getPlayerState(),t=V.p.getCurrentTime();if(document.hidden&&s===1){V.p.pauseVideo();return}
+   if(t>V.max+2.5&&s!==0)V.p.seekTo(V.max,true);else if(s===1||s===0)V.max=Math.max(V.max,Math.min(t,V.max+2.5));
+   const end=V.max>=V.dur-3||s===0;$('#vbar').style.width=Math.min(100,V.max/V.dur*100)+'%';tx(end?'Finito! Sto registrando…':mmss(V.max)+' di '+mmss(V.dur));
+   if((s===1||end)&&Date.now()-V.last>(end?2500:8000))beat();
+  },500);
+ }catch(e){if(e.message==='rete')tx('Non riesco a raggiungere YouTube: forse questa rete lo blocca.')}
 }
 const fatto=(q,u)=>u!==undefined&&u!==''&&!(Array.isArray(u)&&!u.length)&&!(q.t==='ord'&&u.length<q.items.length)&&!(q.t==='mat'&&Object.keys(u).length<q.left.length);
 function domanda(){
@@ -70,13 +88,14 @@ function head(){
  $('#nav').innerHTML=TABS.filter(t=>!t[3]||d.opt[t[3]]).map(t=>`<button class='tab ${A.v===t[0]?'on':''}' data-a='v' data-v='${t[0]}' ${A.v===t[0]?"aria-current='page'":''}><span aria-hidden='true'>${t[1]}</span>${t[2]}</button>`).join('');
 }
 function render(){
+ if(A.vid&&A.v==='compiti'&&$('#vbar')){head();return}
  const f=document.activeElement,k=f&&f.dataset&&f.dataset.a?`[data-a='${f.dataset.a}']`+['x','v','id'].filter(p=>f.dataset[p]!==undefined).map(p=>`[data-${p}='${CSS.escape(f.dataset[p])}']`).join(''):'';
  if(A.d){const t=TABS.find(x=>x[0]===A.v);if(t[3]&&!A.d.opt[t[3]]){A.v='casa';A.q=null}}
  head();$('#app').innerHTML=A.closed?closed():!A.d?(CODE?`<p class='ctr mu' style='margin-top:20vh'>Apro il tuo zoo…</p>`:login()):{casa,negozio,isola,compiti}[A.v]();
  if(D3())Z3.mount($('#app'));if(k){const e=document.querySelector(k);if(e)e.focus({preventScroll:true})}
 }
 /* ---------- azioni ---------- */
-async function act(a,x){const n=++seq;try{const d=await rpc('student_act',{act:a,item:x});if(n!==seq)return;const o=A.d;A.d=d;if(a==='buy'){A.try={};toast('È tuo! Lo trovi nel tuo armadio.')}render();if(D3())Z3.play(A.v==='casa'?'me':'try')}catch(e){fail(e)}}
+async function act(a,x){const n=++seq;try{const d=await rpc('student_act',{act:a,item:x});if(n!==seq)return;const o=A.d;A.d=d;if(a==='buy'){A.try={};SUONI.voice(d.me.sp);toast('È tuo! Lo trovi nel tuo armadio.')}render();if(D3())Z3.play(A.v==='casa'?'me':'try')}catch(e){fail(e)}}
 const answers=()=>A.q.qs.map((q,i)=>{const u=A.q.u[i];if(!fatto(q,u))return null;return q.t==='num'?parseFloat(String(u).replace(',','.')):q.t==='ord'?u.map(j=>q.items[j]):q.t==='mat'?q.left.map((_,l)=>q.right[u[l]]):u});
 const draft=()=>{try{sessionStorage['zooQ'+A.q.id]=JSON.stringify(A.q.u)}catch{}};
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='f')enter($('#code').value,$('#keep').checked)});
@@ -85,14 +104,18 @@ document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.close
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-a]');if(!t||t.disabled)return;const a=t.dataset.a,x=t.dataset.x,Q=A.q;
  if(a==='esci')return out();
+ if(a==='mus')return SUONI.dlg();
+ if(a==='vplay'||a==='vback'){const p=A.vid&&A.vid.p;if(p&&p.getPlayerState){if(a==='vback')p.seekTo(Math.max(0,p.getCurrentTime()-10),true);else if(p.getPlayerState()===1)p.pauseVideo();else p.playVideo()}return}
+ if(a==='vstart'){const q=A.d.quiz.find(y=>y.id===x);if(q)vidOn(q);return}
+ if(a==='fatto'){t.disabled=true;try{const r=await rpc('student_task',{p_asg:x});toast(r.won?'+'+r.won+' ⭐':'Ottimo! L’insegnante lo vedrà.');await load()}catch(r){fail(r);await load()}render();return}
  if(a==='keep')return store.set(CODE,t.checked);
- if(a==='v'){A.v=t.dataset.v;A.res=null;if(A.v!=='compiti')A.q=null;A.try={};scrollTo(0,0)}
- else if(a==='ciao'||a==='festa'){if(D3())Z3.play('me',a==='ciao'?'ciao':'happy');return}
+ if(a==='v'){A.v=t.dataset.v;A.res=null;vidOff();if(A.v!=='compiti')A.q=null;A.try={};scrollTo(0,0)}
+ else if(a==='ciao'||a==='festa'){SUONI.voice(A.d.me.sp);if(D3())Z3.play('me',a==='ciao'?'ciao':'happy');return}
  else if(a==='wear'||a==='buy')return act(a,x);
  else if(a==='cat')A.c=x;
  else if(a==='rst')A.try={};
  else if(a==='try'){const c=AL.find(y=>y[0]===x)[4],w={...A.d.me.worn,...A.try};A.try[c]=w[c]===x?null:x}
- else if(a==='say'){const id=t.dataset.id;A.say=A.say===id?null:id;render();if(D3())Z3.play(id,'ciao');return}
+ else if(a==='say'){const id=t.dataset.id;A.say=A.say===id?null:id;render();{const k=A.d.isola.kids.find(y=>y.id===id);if(k)SUONI.voice(k.sp)}if(D3())Z3.play(id,'ciao');return}
  else if(a==='start'){try{const q=await rpc('student_quiz',{p_asg:x});let u=[];try{u=JSON.parse(sessionStorage['zooQ'+x]||'[]')}catch{}A.q={...q,id:x,i:0,u};scrollTo(0,0)}catch(r){return fail(r)}}
  else if(a==='pick')Q.u[Q.i]=+x;
  else if(a==='multi'){const u=Q.u[Q.i]||[];Q.u[Q.i]=u.includes(+x)?u.filter(y=>y!==+x):u.concat(+x)}
@@ -103,6 +126,7 @@ document.addEventListener('click',async e=>{
  else if(a==='next'||a==='prev'){Q.i+=a==='next'?1:-1;Q.sel=null;scrollTo(0,0)}
  else if(a==='send'){if(Q.busy)return;Q.busy=1;render();try{A.res=await rpc('student_quiz',{p_asg:Q.id,answers:answers()});try{delete sessionStorage['zooQ'+Q.id]}catch{}A.q=null;scrollTo(0,0);load()}catch(r){Q.busy=0;if(/già|più/.test(r.message)){A.q=null;load()}fail(r)}}
  else if(a==='fine')A.res=null;
+ else if(a==='vesci')vidOff();
  if(A.q)draft();render();
 });
 addEventListener('zoo3d',()=>{

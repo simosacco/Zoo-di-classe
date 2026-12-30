@@ -73,7 +73,21 @@ export default async()=>{
   t('eliminare una classe la toglie anche online',!srv.cls.srv2&&g('DB.list.length')===1);
   click('cgout');press('Esci e toglile');await wait(80);
   t('uscita: salvata online e tolta dal computer',srv.cls.srv1.data.kids[0].stars===12&&g("!USER&&DB.list.length===1&&!DB.list[0].cid"));
-  const bad=[];for(const v of ['classe','isola','catalogo','quiz','kit','scambi','alunni','classi','guida','legal']){g(`S.view='${v}';render()`);t('pagina '+v,document.querySelector('#app').textContent.length>40);document.querySelectorAll('#app button,#app input,#app select,#app textarea,#app img').forEach(e=>{const l=e.tagName==='IMG'?e.hasAttribute('alt'):e.getAttribute('aria-label')||(e.labels&&e.labels.length)||/[a-zà-ú0-9]{2}|\d/i.test(e.textContent)&&e.tagName==='BUTTON';if(!l)bad.push(v+':'+(e.id||e.dataset.a||e.tagName))})}
+  const bad=[];for(const v of ['classe','isola','catalogo','quiz','compiti','riepilogo','kit','scambi','alunni','classi','guida','sostieni','legal']){g(`S.view='${v}';S.ged=true;S.me=S.teachers[0].id;catS().ed=true;render()`);t('pagina '+v,document.querySelector('#app').textContent.length>40);document.querySelectorAll('#app button,#app input,#app select,#app textarea,#app img').forEach(e=>{const l=e.tagName==='IMG'?e.hasAttribute('alt'):e.getAttribute('aria-label')||(e.labels&&e.labels.length)||/[a-zà-ú0-9]{2}|\d/i.test(e.textContent)&&e.tagName==='BUTTON';if(!l)bad.push(v+':'+(e.id||e.dataset.a||e.tagName))})}
+ // novità v10
+ g("Object.assign(S,fix(mk()));S.kids=[K0('a','Aria',0,1,5,[],{}),K0('b','Bea',1,1,0,[],{})];S.view='isola';S.ged=true;S.drafts={};render()");
+ document.querySelector('#gname').value='Festa';document.querySelector('#gtar').value='4';document.querySelector('#gkind').value='stelle';click('jgs');
+ g("addSt(S.kids[0],3);addSt(S.kids[1],2);addSt(S.kids[0],-1);render()");
+ t('traguardo: contano le stelle date, non quelle tolte o spese',g('S.goal.on&&S.goal.gn')>=4&&g('S.kids[0].stars')===7);
+ g("S.goal={...S.goal,deco:'🎪'};S.dx=[];render()");click('jgok');t('traguardo raggiunto: decorazione e conteggio azzerato',g("S.dx.includes('🎪')&&!S.goal.on&&S.goal.gn===0"));
+ t('riepilogo: stelle segnate nel giorno',g("S.days[dayK()].b.stars")===2);
+ g("S.view='catalogo';catS().ed=true;catS().c='all';catS().yr=-1;render()");const pi=document.querySelector("[data-pr='h1']");pi.value='1';pi.dispatchEvent(new Event('change',{bubbles:true}));click('jph',"[data-x='h2']");
+ g("DB.list.push({id:'t9',name:'Nove',state:fix(mk())});render()");document.querySelector("[data-pc='t9']").checked=true;click('jpc',"[data-w='some'],[data-a='jpc']:not([data-w='all'])");press('Sì');
+ t('prezzi e oggetti nascosti copiati in un’altra classe',g("(s=>s.price.h1===1&&s.hide.includes('h2'))(DB.list.find(c=>c.id==='t9').state.shop)"));
+ g("S.view='armadio';S.sel='a';S.tm=false;render()");t('oggetto nascosto: non in vendita per l’alunno',!document.querySelector("#app [data-x='h2']"));
+ t('unione: traguardo di due docenti sommato',M({gn:5},{gn:7},{gn:6}).gn===8);
+ g("S.view='isola';S.lim={zoom:true,rot:true};render()");click('jlim',"[data-k='zoom']");g("S.fs=true;render()");t('LIM: zoom spento, rotazione accesa',!document.querySelector("[data-iz='in']")&&!!document.querySelector("[data-iz='l']"));g('S.fs=false');
+ {const n0=g('DB.list.length');g('tourOn()');let ko=[];for(let i=0;i<g('TOUR.length');i++){g(`tourGo(${i})`);const s=g(`TOUR[${i}].s`);if(s&&!document.querySelector(s))ko.push(i)}g('tourOff()');t('guida passo passo: ogni passo trova il suo punto '+ko,!ko.length&&g('DB.list.length')===n0&&g('DB.cur')!=='tour')}
  t('ogni comando ha un nome leggibile '+[...new Set(bad)],!bad.length)
  }catch(e){out.push('ERRORE '+e.stack)}
  finally{saved===null?localStorage.removeItem('zoo4'):localStorage.setItem('zoo4',saved);document.querySelectorAll('dialog').forEach(d=>d.remove())}

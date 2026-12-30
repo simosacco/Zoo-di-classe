@@ -4,7 +4,7 @@ const CFG=window.ZOO_CONFIG||{};
 let sb=null,USER=null,CL={st:'',busy:false,shr:null,err:''},_cs=null,_cu=null;
 const cloudOn=()=>!!(CFG.url&&CFG.key&&window.supabase&&window.supabase.createClient);
 const RNAME={owner:'Responsabile',editor:'Può modificare',viewer:'Solo lettura'};
-const CKEYS=['kids','quiz','ev','dx','act','au','auc','teachers','kits','ann','annAct','log','stu','asg'];
+const CKEYS=['kids','quiz','ev','dx','act','au','auc','teachers','kits','ann','annAct','log','stu','asg','shop','goal','days','lim'];
 const cData=s=>{const o={};CKEYS.forEach(k=>{if(s[k]!==undefined)o[k]=s[k]});return o};
 const cSig=e=>JSON.stringify([e.name,cData(e.state)]);
 const isDirty=e=>!!e.cid&&e.role!=='viewer'&&cSig(e)!==e.sig;
@@ -22,7 +22,7 @@ const go=fn=>{run(fn).then(good=>{if(!good)S.toast='⚠️ '+eh(CL.err);render()
 function cloudInit(){
  if(!cloudOn())return;
  try{sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}})}catch(e){CL.st='err';CL.err='Configurazione non valida';return}
- sb.auth.getSession().then(r=>onSess(r&&r.data&&r.data.session)).catch(()=>{});
+ sb.auth.getSession().then(r=>onSess(r&&r.data&&r.data.session)).catch(()=>{}).finally(()=>{CL.ses=true;ads()});
  sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'||ev==='USER_UPDATED')onSess(s)},0)});
  setInterval(cloudPoll,15000);
  document.addEventListener('visibilitychange',()=>{if(!USER)return;if(document.hidden){clearTimeout(_cs);run(pushAll)}else cloudPoll()});
@@ -34,7 +34,7 @@ async function onSess(s){
  if(USER&&USER.id===u.id)return;
  const m=u.user_metadata||{};
  USER={id:u.id,email:String(u.email||'').toLowerCase(),name:m.full_name||m.name||u.email||'',pic:m.avatar_url||m.picture||''};
- await run(async()=>{ok(await sb.rpc('accept_invites'));await pullUD();await pullAll();await pushAll()});
+ await run(async()=>{ok(await sb.rpc('accept_invites'));{const r=await sb.rpc('my_support');CL.sup=r.error?null:r.data;CL.supOk=true}await pullUD();await pullAll();await pushAll()});
  if(USER)liveOn(s.access_token);
  if(/[?&]code=/.test(location.search))history.replaceState({},'',location.pathname);
  render();
@@ -76,9 +76,9 @@ function merge3(b,m,t,k){
   const B=new Map((hasIds(b)?b:[]).map(x=>[x.id,x])),M=new Map(m.map(x=>[x.id,x])),T=new Set(t.map(x=>x.id)),keep=x=>!B.has(x.id)||!same(x,B.get(x.id));
   return t.filter(x=>M.has(x.id)||keep(x)).map(x=>M.has(x.id)?merge3(B.get(x.id),M.get(x.id),x):x).concat(m.filter(x=>!T.has(x.id)&&keep(x)));
  }
- if(['owned','dx','accs','deco'].includes(k)&&Array.isArray(m)&&Array.isArray(t)){const o=Array.isArray(b)?b:[];return t.filter(x=>m.includes(x)||!o.includes(x)).concat(m.filter(x=>!t.includes(x)&&!o.includes(x)))}
+ if(['owned','dx','accs','deco','hide','paid'].includes(k)&&Array.isArray(m)&&Array.isArray(t)){const o=Array.isArray(b)?b:[];return t.filter(x=>m.includes(x)||!o.includes(x)).concat(m.filter(x=>!t.includes(x)&&!o.includes(x)))}
  if(isO(m)&&isO(t)){const o=isO(b)?b:{},r={};new Set(Object.keys(t).concat(Object.keys(m))).forEach(y=>{const v=merge3(o[y],m[y],t[y],y);if(v!==undefined)r[y]=v});return r}
- if((k==='stars'||k==='lv')&&[b,m,t].every(Number.isFinite))return Math.max(k==='lv'?1:0,t+m-b);
+ if((k==='stars'||k==='lv'||k==='gn')&&[b,m,t].every(Number.isFinite))return Math.max(k==='lv'?1:0,t+m-b);
  return m;
 }
 function reconcile(e,c){
@@ -105,7 +105,7 @@ function softRender(n=0){clearTimeout(_sr);const a=document.activeElement;if(n<5
 let _wait=false;
 function cloudSync(){
  if(!USER||_wait)return;_wait=true;let ch=false;
- run(async()=>{_wait=false;ok(await sb.rpc('accept_invites'));ch=await pullAll();if(CL.shr){const o=JSON.stringify(CL.shr);await loadShare(CL.shr.id);ch=ch||o!==JSON.stringify(CL.shr)}if(S.view==='alunni'){const o=JSON.stringify(CL.stu);await loadStu();ch=ch||o!==JSON.stringify(CL.stu)}await pushAll()}).then(()=>{if(ch)softRender()});
+ run(async()=>{_wait=false;ok(await sb.rpc('accept_invites'));ch=await pullAll();if(CL.shr){const o=JSON.stringify(CL.shr);await loadShare(CL.shr.id);ch=ch||o!==JSON.stringify(CL.shr)}if(STUV.includes(S.view)){const o=JSON.stringify(CL.stu);await loadStu();ch=ch||o!==JSON.stringify(CL.stu)}await pushAll()}).then(()=>{if(ch)softRender()});
 }
 // Rete di sicurezza se il tempo reale è bloccato (per esempio dalla rete della scuola).
 function cloudPoll(){if(!CL.busy&&!document.hidden)cloudSync()}
@@ -161,7 +161,7 @@ function dropLocal(test){
  if(!DB.list.some(c=>c.id===DB.cur))useClass(DB.list[0].id);
 }
 // Solo su questo dispositivo; si esce anche senza rete.
-async function cloudOut(){if(sb)liveOff();USER=null;_cu=null;CL.st='';CL.shr=CL.stu=null;clearTimeout(_cs);if(sb)await sb.auth.signOut({scope:'local'})}
+async function cloudOut(){if(sb)liveOff();USER=null;CL.sup=null;_cu=null;CL.st='';CL.shr=CL.stu=null;clearTimeout(_cs);if(sb)await sb.auth.signOut({scope:'local'})}
 function cloudAct(a,d){
  const ent=()=>DB.list.find(x=>x.id===d.id);
  if(a==='cgin'){if(!sb){note('Gli account non sono configurati');return false}sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}}).then(r=>{if(r.error)note(errTxt(r.error))});return false}
