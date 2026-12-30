@@ -32,7 +32,7 @@ const SUONI=(()=>{
  const paint=()=>document.querySelectorAll('[data-mus]').forEach(b=>{const on=b.dataset.mus===cur;b.classList.toggle('p',on);b.setAttribute('aria-pressed',on)});
  // Verso dell’animale. Un verso alla volta, così venti tocchi insieme non fanno rumore.
  let v=null,fx={get:()=>{try{return localStorage.zooFx!=='0'}catch{return true}},set:on=>{try{localStorage.zooFx=on?'1':'0'}catch{}}};
- function voice(sp){if(!fx.get())return;try{if(v)v.pause();v=new Audio('suoni/v'+sp+'.mp3');v.volume=Math.min(1,vol*1.2);v.play().catch(()=>{})}catch{}}
+ function voice(sp){if(!fx.get())return;try{if(v)v.pause();v=new Audio('suoni/v'+SPB[sp]+'.mp3');v.volume=Math.min(1,vol*1.2);v.play().catch(()=>{})}catch{}}
  function dlg(){
   const o=document.createElement('dialog');o.className='mdl';o.setAttribute('aria-label','Musica e suoni');
   o.innerHTML=`<h2>Musica e suoni</h2><p class='mu'>Scegli una canzoncina: si ripete finché non la fermi.</p><div style='display:grid;gap:8px'>${Object.entries(SONG).map(([k,s])=>`<button class='b' data-mus='${k}'>${s.ic} ${s.n}</button>`).join('')}<button class='b' data-mus='-'>⏹ Ferma la musica</button></div><label style='margin-top:14px'>Volume<input type='range' min='0' max='1' step='.05' value='${vol}' style='padding:0'></label><label class='sw'><input type='checkbox' ${fx.get()?'checked':''}>Versi degli animali ed effetti</label><button class='b p' data-x style='width:100%'>Chiudi</button>`;

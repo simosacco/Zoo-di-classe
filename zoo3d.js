@@ -4,20 +4,22 @@
 import * as T from './vendor/three-0.188.min.js';
 import { makeAcc, has, tick, makeHuman, lookOf } from './cosmetici3d.js';
 import { Island } from './isola3d.js';
+import './accessori2.js';
 import { size, place, isWing } from './adatta.js';
+import { varOf, tint, VERT, FRAG, FCOL, uni, paint, metaOf, parts } from './varianti.js';
 const PI = Math.PI, CALM = matchMedia('(prefers-reduced-motion:reduce)'), dpr = () => Math.min(devicePixelRatio || 1, 2);
 let R = null, META = null, ENV = null;
 
 /* ---------- materiali ---------- */
 // aG = lucido, aM = metallo (per vertice). uAura/uAmt = bordo luminoso dell’aura sul modello.
 function surface() {
-  const m = new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55, stencilWrite: true, stencilRef: 255, stencilZPass: T.ReplaceStencilOp }), u = m.userData.u = { uAura: { value: new T.Color() }, uAmt: { value: 0 } };
+  const m = new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .55, stencilWrite: true, stencilRef: 255, stencilZPass: T.ReplaceStencilOp }), u = m.userData.u = { uAura: { value: new T.Color() }, uAmt: { value: 0 }, ...uni() };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aG;attribute float aM;varying float vG;varying float vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=aG;vM=aM;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG;varying float vM;uniform vec3 uAura;uniform float uAmt;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.86,.14,vG);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fr=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.);totalEmissiveRadiance+=uAura*fr*uAmt;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aG;attribute float aM;varying float vG;varying float vM;' + VERT[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\nvG=aG;vM=aM;' + VERT[1]);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG;varying float vM;uniform vec3 uAura;uniform float uAmt;uniform int uP;' + FRAG).replace('#include <color_fragment>', '#include <color_fragment>\n' + FCOL)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.86,.14,mix(vG,uGl,bodyM));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mix(vM,uMe,bodyM);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fr=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.);totalEmissiveRadiance+=uAura*fr*uAmt+uK[3]*(patA*uE*bodyM);');
   };
   m.customProgramCacheKey = () => 'zoo'; return m;
 }
@@ -58,6 +60,7 @@ export const loadGeo = n => GEO[n] ||= (async () => {
   const p = take(Int16Array, nv * 3), n3 = take(Int8Array, nv * 3), c = take(Uint8Array, nv * 4), si = take(Uint8Array, nv * 4), sw = take(Uint8Array, nv * 4), ix = take(Uint16Array, ni);
   const P = Float32Array.from(p, v => v / 8192), C = new Float32Array(nv * 3), G = new Float32Array(nv), L = Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 });
   for (let i = 0; i < nv; i++) { for (let k = 0; k < 3; k++)C[i * 3 + k] = L[c[i * 4 + k]]; G[i] = c[i * 4 + 3] / 255 }
+  g.setAttribute('aP', new T.BufferAttribute(tint(c, nv, ix.subarray(0, nb), META[n.split('.')[0]].col), 4));
   g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(n3), 3, true)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('aG', new T.BufferAttribute(G, 1));
   g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(si), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(sw), 4, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(ix), 1));
   const sk = g.skin = new T.BufferGeometry(); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) sk.setAttribute(k, g.attributes[k]); sk.setIndex(new T.BufferAttribute(new Uint16Array(ix.subarray(0, nb)), 1)); return g; // solo il corpo, senza occhi e bocca: serve all’aura
@@ -65,16 +68,22 @@ export const loadGeo = n => GEO[n] ||= (async () => {
 
 const sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (a, b, k) => a + (b - a) * k;
 export class Pet {
-  constructor(n, geo, seed = 0) {
-    this.n = n; this.M = META[n]; this.seed = seed; this.g = new T.Group(); this.in = new T.Group(); this.g.add(this.in);
-    this.mat = surface(); this.B = {}; this.worn = {}; this.acc = {}; this.mode = 'idle'; this.mix = 0; this.ph = seed; this.an = 0; this.ev = -9; this.slp = 0;
+  constructor(n, geo, seed = 0, sp = 0) {
+    const V = varOf(sp); this.n = n; this.sp = sp; this.M = metaOf(META[n], V, sp); const v = this.v = this.M.var || { e: 1, g: 1, c: 1, t: 1, f: 1, z: 1, up: 0 }; this.seed = seed; this.g = new T.Group(); this.in = new T.Group(); this.g.add(this.in);
+    this.mat = surface(); if (V) paint(this.mat.userData.u, V); this.B = {}; this.worn = {}; this.acc = {}; this.mode = 'idle'; this.mix = 0; this.ph = seed; this.an = 0; this.ev = -9; this.slp = 0;
     const abs = { root: [0, 0, 0] }, root = new T.Bone(), L = []; this.abs = abs; this.B.root = root;
     for (const [b, , p] of this.M.bones) { abs[b] = p; this.B[b] = new T.Bone(); L.push(this.B[b]) }
     for (const [b, par, p] of this.M.bones) { const q = abs[par]; this.B[b].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); this.B[b].userData.p = this.B[b].position.clone(); this.B[par].add(this.B[b]) }
     this.mesh = new T.SkinnedMesh(geo, this.mat); this.mesh.add(root); this.mesh.updateMatrixWorld(true); this.sk = new T.Skeleton(L); this.mesh.bind(this.sk); { const up = this.sk.update.bind(this.sk); this.sk.update = () => { if (this.dirty) { this.dirty = false; up() } } } // chi non si è mosso non ricalcola le ossa
      this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.in.add(this.mesh);
     const sh = new T.Mesh(new T.PlaneGeometry(1, 1), shadowMat()); sh.rotation.x = -PI / 2; sh.position.set(0, .008, (this.M.long[0] + this.M.long[1]) / 2); sh.scale.set(this.M.wide * 3, (this.M.long[1] - this.M.long[0]) * 1.4, 1); this.shadow = sh; this.g.add(sh);
+    // Proporzioni della creatura. La testa si divide per i fianchi: così non si allarga con loro.
+    this.in.scale.setScalar(v.z); this.B.head.scale.set(v.t / v.f, v.t, v.t / v.f); for (const b of ['earL', 'earR']) if (this.B[b]) this.B[b].scale.setScalar(v.e); for (const b of ['legFL', 'legFR', 'legBL', 'legBR']) if (this.B[b]) this.B[b].scale.y = v.g; if (this.B.tail) this.B.tail.scale.setScalar(v.c);
+    this.parts = V ? parts(V, this.mat).map(([slot, mk]) => { const o = mk(); if (slot === 'neck') { const s = size(this.M, 'neck')[0]; o.traverse(x => { if (x.isMesh) x.geometry.scale(s.w, s.u, s.l) }) } const [b, p] = slot === 'hat' ? ['head', this.M.fit.stalk ? [0, this.M.at.hat.p[1], this.M.at.hat.p[2]] : this.M.at.hat.p] : place(this.n, this.M, slot, 'b1', o), q = this.abs[b]; if (slot === 'hat') o.scale.setScalar(this.M.at.hat.s); tick(o, 0); const y = new T.Box3().setFromObject(o, true).max.y + p[1]; this.B[b].add(o); o.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); return { slot, o, top: this.up(y, b) } }) : [];
+    this.top = Math.max(this.M.tall, ...this.parts.map(x => x.top));
   }
+  // Altezza vera di un punto misurato sul modello di partenza.
+  up(y, b) { const v = this.v, h = this.abs.head[1]; return v.z * (v.up + (b === 'head' ? h + (y - h) * v.t : y)) }
   wear(worn = {}, off = {}) {
     const sig = JSON.stringify([worn, off]); if (sig === this.wsig) return; this.wsig = sig;
     for (const c of ['hat', 'eyes', 'neck', 'back', 'toy']) {
@@ -82,15 +91,16 @@ export class Pet {
       if (o && this.worn[c] !== id) { o.removeFromParent(); o.traverse(x => { x.geometry && x.geometry.dispose() }); o = this.acc[c] = null }
       if (id && !o && has(c, id)) {
         o = this.acc[c] = makeAcc(c, id, this.mat, ...size(this.M, c)); tick(o, 0); const [b, p] = place(this.n, this.M, c, id, o), q = b ? this.abs[b] : [0, 0, 0]; const B = new T.Box3().setFromObject(o, true);
-        o.userData.ext = { top: B.max.y + p[1], side: (B.max.x + p[0]) * (c === 'toy' ? .93 : 1) + (c === 'toy' ? (B.max.z + p[2]) * .38 : 0) }; (b ? this.B[b] : this.g).add(o); o.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+        o.userData.ext = { top: b ? this.up(B.max.y + p[1], b) : B.max.y + p[1], side: (B.max.x + p[0]) * (b ? this.v.z * (b === 'head' ? this.v.t : this.v.f) : 1) * (c === 'toy' ? .93 : 1) + (c === 'toy' ? (B.max.z + p[2]) * .38 : 0) }; (b ? this.B[b] : this.g).add(o); o.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
         o.userData.p = o.position.clone();
       }
       this.worn[c] = id; if (o) { const f = off[c] || { x: 0, y: 0 }, p = o.userData.p; o.position.set(p.x + f.x * .025, p.y - f.y * .025, p.z) }
     }
+    for (const x of this.parts) x.o.visible = !(worn[x.slot] && has(x.slot, worn[x.slot])); // le parti in più lasciano il posto agli accessori
     // Chi ha già le ali le nasconde quando ne indossa un altro paio.
     if (this.B.wingL && this.n !== 'pipistrello') { const k = isWing(worn.back) ? .001 : 1; this.B.wingL.scale.setScalar(k); this.B.wingR.scale.setScalar(k) }
     // La coda della fenice coprirebbe tutto ciò che porta sulla schiena: in quel caso si accorcia.
-    if (this.n === 'fenice') this.B.tail.scale.setScalar(worn.back ? .5 : 1);
+    if (this.n === 'fenice') this.B.tail.scale.setScalar((worn.back ? .5 : 1) * this.v.c);
   }
   aura(n, hex) {
     if (n === this.an && hex === this.ahex) return; this.an = n; this.ahex = hex;
@@ -131,10 +141,10 @@ export class Pet {
       hz += sin(e * 11) * .14 * env; hx -= .12 * env; if (B.armL) { B.armL.rotation.z = 2.1 * env + sin(e * 14) * .25 * env; if (this.evn !== 'ciao') B.armR.rotation.z = -2.1 * env } else if (B.legFL && this.evn === 'ciao') B.legFL.rotation.x = -(1.2 + sin(e * 13) * .35) * env; if (B.trunk) { B.trunk.rotation.x -= .9 * env; B.trunk2.rotation.x -= .5 * env }
     }
     if (sl > .01) { hx += .2 * sl; if (g === 'quad' || g === 'hop') { y -= .24 * sl; for (const b of ['legFL', 'legFR']) if (B[b]) B[b].rotation.x -= 1.25 * sl; for (const b of ['legBL', 'legBR']) if (B[b]) B[b].rotation.x += 1.25 * sl } else if (!/slide|float|glide/.test(g)) { y -= .06 * sl; hz += .16 * sl } sy *= 1 + br * .018 * sl }
-    B.root.position.y = 0; B.body.position.copy(B.body.userData.p); B.body.position.y += y; B.body.rotation.set(rx, 0, rz); B.body.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy)); B.root.rotation.y = spin; B.head.rotation.set(hx, hy, hz);
+    B.root.position.y = 0; B.body.position.copy(B.body.userData.p); B.body.position.y += y + this.v.up; B.body.rotation.set(rx, 0, rz); B.body.scale.set(this.v.f / Math.sqrt(sy), sy, this.v.f / Math.sqrt(sy)); B.root.rotation.y = spin; B.head.rotation.set(hx, hy, hz);
     const bk = (t * .31 + s * .37) % 1, ey = Math.max(.08, 1 - sl * .95 - (bk > .965 ? sin((bk - .965) / .035 * PI) : 0)); B.eyeL.scale.y = B.eyeR.scale.y = ey;
     this.shadow.scale.x = M.wide * 3 * (1 - Math.max(0, y) * .5);
-    for (const c in this.acc) if (this.acc[c]) tick(this.acc[c], t + s);
+    for (const c in this.acc) if (this.acc[c]) tick(this.acc[c], t + s); for (const x of this.parts) if (x.o.visible) tick(x.o, t + s);
     if (this.ag) this.glow(t);
   }
   glow(t) {
@@ -144,10 +154,10 @@ export class Pet {
     if (this.pt) { const a = this.pt.geometry.attributes.position, N = a.count, r = this.M.wide + .16; for (let i = 0; i < N; i++) { const q = (t * .22 + i * .618) % 1, h = i * 2.4 + t * (n >= 12 ? .7 : .2); a.setXYZ(i, sin(h) * r * (1.05 - q * .25), q * (this.M.tall + .25), cos(h) * r * (1.05 - q * .25)) } a.needsUpdate = true; this.pt.material.opacity = .9 * (n >= 12 ? .75 + .25 * sin(t * 6) : .8) }
     if (this.orb) this.orb.forEach((o, i) => { o.material.color.copy(c); o.position.set(0, this.M.tall * .3, 0); o.rotation.set(PI / 2 + sin(t * .8) * .14, cos(t * .7) * .12, t * 1.1 + i * PI) });
   }
-  dispose() { this.g.removeFromParent(); this.aura(0); this.wear({}); this.sk.dispose(); this.mat.dispose(); this.shadow.geometry.dispose() }
+  dispose() { this.g.removeFromParent(); this.aura(0); this.wear({}); this.sk.dispose(); this.mat.dispose(); this.shadow.geometry.dispose(); for (const x of this.parts) x.o.traverse(q => q.geometry && q.geometry.dispose()) }
 }
 // kind: '' dettagliato (solo l’animale grande dell’armadio), '.lo' normale, '.mini' leggero.
-export const makePet = async (sp, seed, kind = '.lo') => { const n = SPN[sp] || SPN[0]; return new Pet(n, await loadGeo(n + kind), seed) };
+export const makePet = async (sp, seed, kind = '.lo') => { if (!SPEC[sp]) sp = 0; const n = SPN[SPB[sp]]; return new Pet(n, await loadGeo(n + kind), seed, +sp) };
 // Il personaggio del docente nelle anteprime: si comporta come un animale fermo.
 class Hum { constructor(look) { this.g = new T.Group(); this.o = makeHuman(look, basic()); this.g.add(this.o); this.M = { tall: 1.5, wide: .42, long: [-.3, .4] }; this.worn = look.look && look.look.w || {}; this.an = 0; this.ev = -9 } play() { this.ev = this.t || 0 } update(t) { this.t = t; tick(this.o, t); const e = (t - this.ev) / .9; this.o.position.y = Math.abs(sin(t * 1.4)) * .02 + (e >= 0 && e < 1 ? sin(e * PI) * .25 : 0); this.o.rotation.z = sin(t * 1.4) * .025 } dispose() { this.g.removeFromParent(); this.o.traverse(x => x.geometry && x.geometry.dispose()) } }
 export const dressPet = (p, d) => { p.wear(d.worn, d.off); p.aura(d.n || 0, d.n ? MET[d.n - 1][1] : '') };
@@ -173,18 +183,18 @@ function level(v) { try { if (v !== undefined) localStorage.setItem('zooq', v); 
 /* ---------- miniature nelle pagine ---------- */
 const TH3 = new Map(), ICO = new Map(); let sc, cam, cap = 60, ptr = 0, last = 0, isl = null, IO;
 function frame(e, asp) {
-  const p = e.pet, M = p.M, X = c => p.acc && p.acc[c] && p.acc[c].userData.ext, toy = X('toy'), hat = X('hat'), back = X('back'), H = Math.max(M.tall + .1, hat ? hat.top + .04 : p.acc ? 0 : M.tall + .34) + (M.gait === 'float' ? .2 : 0), top = Math.max(H, toy ? toy.top + .06 : 0, back ? back.top + .04 : 0), yaw = (e.yaw ?? .42), lz = Math.max(M.wide, (M.long[1] - M.long[0]) * .36 + .12, back ? back.side * .95 : 0) + (p.worn.back ? .06 : 0) + (p.an ? .14 : 0) + (p.an >= 25 ? M.wide * .25 : 0);
-  const R = toy ? Math.max(lz, toy.side + .02) : lz, hw = (R + lz) / 2, hh = top / 2 + .08, d = Math.max(hh, hw / asp) / Math.tan(cam.fov * PI / 360) + .5; p.g.rotation.y = yaw; const cx = (R - lz) / 2;
-  cam.aspect = asp; cam.position.set(cx, top * .5 + d * .14, d); cam.lookAt(cx, top * .5 - .03, 0); cam.updateProjectionMatrix();
+  const p = e.pet, M = p.M, X = c => p.acc && p.acc[c] && p.acc[c].userData.ext, toy = X('toy'), hat = X('hat'), back = X('back'), H = Math.max((p.top || M.tall) + .1, hat ? hat.top + .04 : p.acc ? 0 : M.tall + .34) + (M.gait === 'float' ? .2 : 0), top = Math.max(H, toy ? toy.top + .06 : 0, back ? back.top + .04 : 0), yaw = (e.yaw ?? .42), lz = Math.max(M.wide, (M.long[1] - M.long[0]) * .36 + .12, back ? back.side * .95 : 0) + (p.worn.back ? .06 : 0) + (p.an ? .14 : 0) + (p.an >= 25 ? M.wide * .25 : 0);
+  const R = toy ? Math.max(lz, toy.side + .02) : lz, hw = (R + lz) / 2, hh = top / 2 + .08, d = Math.max(hh, hw / asp) / Math.tan(cam.fov * PI / 360) + .5; p.g.rotation.y = yaw; const el = .14 + (e.pitch || 0), D = d / (e.zoom || 1), cx = (R - lz) / 2 - (e.mx || 0), cy = top * .5 - .03 + (e.my || 0);
+  cam.aspect = asp; cam.position.set(cx, cy + D * sin(el), D * cos(el)); cam.lookAt(cx, cy, 0); cam.updateProjectionMatrix();
 }
 function draw(e, t) {
   // Ogni animale ha il suo orologio, che avanza solo quando viene disegnato: riprende da dov’era, senza salti.
-  const dt = Math.min(.05, t - (e.t || t)); e.t = t; e.ck = (e.ck ?? t) + dt; if (!e.pet) return; e.pet.update(e.ck, dt, e.walk ? 1 : 0); sc.add(e.pet.g); frame(e, e.cv.width / e.cv.height); blit(e.cv, sc, cam); sc.remove(e.pet.g); e.done = true;
+  const dt = Math.min(.25, t - (e.t || t)); e.t = t; if (e.goal != null) { const q = e.goal - e.yaw; e.yaw += q * Math.min(1, dt * 7); if (Math.abs(q) < .01 || CALM.matches) { e.yaw = e.goal; e.goal = null } } e.ck = (e.ck ?? t) + dt; if (!e.pet) return; e.pet.update(e.ck, dt, e.walk ? 1 : 0); sc.add(e.pet.g); frame(e, e.cv.width / e.cv.height); blit(e.cv, sc, cam); sc.remove(e.pet.g); e.done = true;
 }
 async function sync(e, d) {
-  const sig = JSON.stringify(d); if (sig === e.sig) return; e.sig = sig; e.d = d;
+  const sig = JSON.stringify(d); if (sig === e.sig) return; e.sig = sig; e.d = d; if (e.spin) mostra(e, d.hum ? (d.hum.look || {}).w || {} : d.worn || {});
   if (d.hum) { if (e.pet) e.pet.dispose(); e.pet = new Hum(d.hum); if (e.el && e.cv.parentNode !== e.el) e.el.replaceChildren(e.cv); return draw(e, now()) }
-  if (!e.pet || e.pet.n !== SPN[d.sp]) { const want = d.sp; let p; try { p = await makePet(want, e.seed, e.hi ? '' : '.lo') } catch (x) { e.sig = ''; return } if (e.d.sp !== want) return p.dispose(); if (e.pet) e.pet.dispose(); e.pet = p }
+  if (!e.pet || e.pet.sp !== d.sp) { const want = d.sp; let p; try { p = await makePet(want, e.seed, e.hi ? '' : '.lo') } catch (x) { e.sig = ''; return } if (e.d.sp !== want) return p.dispose(); if (e.pet) e.pet.dispose(); e.pet = p }
   dressPet(e.pet, e.d); if (e.el && e.cv.parentNode !== e.el) e.el.replaceChildren(e.cv); draw(e, now());
 }
 const now = () => performance.now() / 1000, hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 100 };
@@ -197,10 +207,26 @@ function mount(root = document) {
     e.el = el; if (e.pet && e.done) el.replaceChildren(e.cv); sync(e, d); if (e.pet && !e.done) { el.replaceChildren(e.cv); draw(e, now()) } if (el.dataset.pop && e.pet && e.popd !== el.dataset.pop) { e.popd = el.dataset.pop; e.pet.play('happy') }
   }
   for (const el of root.querySelectorAll('[data-i3]')) icon(el);
-  const is = root.querySelector('[data-isola]'); if (is) { isl ||= new Island({ makePet, dressPet, blit, basic, lights, dpr, level, calm: CALM, meta: sp => META[SPN[sp] || SPN[0]], shadows: (auto, once) => { R.shadowMap.autoUpdate = auto; R.shadowMap.needsUpdate = once } }); isl.mount(is, Z.isola()) } else if (isl) isl.off();
+  const is = root.querySelector('[data-isola]'); if (is) { isl ||= new Island({ makePet, dressPet, blit, basic, lights, dpr, level, calm: CALM, meta: sp => SPEC[sp] ? metaOf(META[SPN[SPB[sp]]], varOf(sp), sp) : META.cane, shadows: (auto, once) => { R.shadowMap.autoUpdate = auto; R.shadowMap.needsUpdate = once } }); isl.mount(is, Z.isola()) } else if (isl) isl.off();
   if (TH3.size > 150) for (const [k, e] of TH3) if (!e.cv.isConnected) { IO.unobserve(e.cv); e.pet && e.pet.dispose(); TH3.delete(k) }
 }
-function spinnable(e) { let x0 = null; e.yaw = .42; e.cv.style.touchAction = 'pan-y'; e.cv.style.cursor = 'grab'; e.cv.onpointerdown = v => { x0 = v.clientX; e.cv.setPointerCapture(v.pointerId) }; e.cv.onpointermove = v => { if (x0 !== null) { e.yaw += (v.clientX - x0) * .012; x0 = v.clientX; if (CALM.matches) draw(e, now()) } }; e.cv.onpointerup = e.cv.onpointercancel = () => x0 = null }
+// Il personaggio grande si gira da ogni lato (trascinando), si avvicina (rotella dopo averlo toccato, due dita) e si sposta (due dita, tasto destro o Maiusc).
+const lim = (v, a, b) => Math.min(b, Math.max(a, v)), gira = (e, dx, dy) => { e.goal = null; e.yaw += dx; e.pitch = lim((e.pitch || 0) + dy, -.45, 1.25) }, zooma = (e, k) => { e.zoom = lim((e.zoom || 1) * k, .7, 4) }, sposta = (e, x, y) => { const h = 1.6 / (e.zoom || 1) / (e.cv.clientHeight || 300); e.mx = lim((e.mx || 0) + x * h, -1, 1); e.my = lim((e.my || 0) + y * h, -1, 1) }, centra = e => { e.goal = null; e.yaw = .42; e.pitch = e.mx = e.my = 0; e.zoom = 1 };
+function spinnable(e) {
+  const cv = e.cv, P = new Map(); let on = false; e.spin = true; centra(e); cv.style.touchAction = 'none'; cv.style.cursor = 'grab'; const still = () => { if (CALM.matches) draw(e, now()) }, end = v => { P.delete(v.pointerId); if (!P.size) cv.style.cursor = 'grab' };
+  cv.onpointerdown = v => { on = true; P.set(v.pointerId, [v.clientX, v.clientY]); cv.style.cursor = 'grabbing'; try { cv.setPointerCapture(v.pointerId) } catch (x) { } };
+  cv.onpointermove = v => {
+    const p = P.get(v.pointerId); if (!p) return; if (!v.buttons) return end(v); // il dito o il mouse si è alzato mentre la pagina cambiava: senza questo il modello si girava da solo
+    const dx = v.clientX - p[0], dy = v.clientY - p[1], two = P.size > 1 && [...P].find(q => q[0] !== v.pointerId)[1];
+    if (two) { const a = Math.hypot(p[0] - two[0], p[1] - two[1]), b = Math.hypot(v.clientX - two[0], v.clientY - two[1]); if (a > 10) zooma(e, b / a); sposta(e, dx / 2, dy / 2) } else if (v.buttons & 6 || v.shiftKey) sposta(e, dx, dy); else gira(e, dx * .012, dy * .008);
+    P.set(v.pointerId, [v.clientX, v.clientY]); still();
+  };
+  cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture = end; cv.onpointerleave = () => { if (!P.size) on = false }; cv.oncontextmenu = v => v.preventDefault(); cv.ondblclick = () => { centra(e); still() };
+  cv.addEventListener('wheel', v => { if (!on) return; v.preventDefault(); zooma(e, Math.exp(-v.deltaY * .0015)); still() }, { passive: false });
+}
+document.addEventListener('click', v => { const b = v.target.closest && v.target.closest('[data-gr]'), c = b && b.closest('.giro').previousElementSibling, cv = c && c.querySelector('canvas'), e = cv && cv.e3; if (!e) return; const k = b.dataset.gr; if (k === 'zero') centra(e); else if (k === 'piu' || k === 'meno') zooma(e, k === 'piu' ? 1.25 : .8); else gira(e, { sx: -.5, dx: .5 }[k] || 0, { su: .3, giu: -.3 }[k] || 0); if (CALM.matches) draw(e, now()) });
+// Quando si indossa qualcosa il personaggio mostra il lato giusto: la schiena per zaini e ali, il davanti per il resto. Se si vede già, resta com’è.
+function mostra(e, w) { const o = e.w0; e.w0 = { ...w }; if (!o) return; const c = Object.keys(CAT).find(c => w[c] && w[c] !== o[c]); if (!c) return; const T = 2 * PI, y = e.yaw, a = y - Math.round(y / T) * T, dietro = c === 'back'; if (dietro ? Math.abs(a) > 2 : Math.abs(a) < 1) return; const g = dietro ? (a < 0 ? -2.6 : 2.6) : a < 0 ? -.42 : .42; e.goal = y + g - a }
 // Icona di un cosmetico: disegnata una volta sola, poi riusata come immagine.
 function icon(el) {
   const id = el.dataset.i3, a = AL.find(x => x[0] === id); if (!a || el.firstElementChild) return; const px = +el.dataset.px || 72; let u = ICO.get(id);
@@ -210,20 +236,20 @@ function icon(el) {
   }
   const i = new Image(px, px); i.src = u; i.alt = ''; i.draggable = false; el.replaceChildren(i);
 }
-let slow = 0, turn = 0;
+let slow = 0;
 function loop(ms) {
   requestAnimationFrame(loop); if (!Z.ok || document.hidden) return; const t = ms / 1000, dt = Math.min(.2, t - last); last = t;
   if (isl && isl.on) { try { isl.draw(t, dt) } catch (e) { Z.ok = false; console.error(e); dispatchEvent(new Event('zoo3d')) } return }
   const L = []; for (const e of TH3.values()) if (e.vis && e.pet && e.cv.isConnected) L.push(e); if (!L.length) return;
   if (CALM.matches) { L.forEach(e => { if (!e.done) draw(e, 1) }); return }
-  // Se il computer è lento ne muove pochi per volta ma fluidi, dando il cambio ogni 4 secondi; gli altri restano in posa.
+  // Se il computer è lento ne ridisegna meno per volta, ma a rotazione: tutti si muovono sempre, solo con meno fotogrammi. Nessuno aspetta più di 4 giri.
   slow = slow * .9 + dt * .1; if (slow > .036) cap = Math.max(1, cap * .93); else if (slow < .024) cap = Math.min(60, cap + .3);
-  const n = Math.min(L.length, Math.floor(cap)); for (const e of L) if (!e.done) draw(e, t); if (n < L.length && t - turn > 4) { ptr += n; turn = t }
-  for (let i = 0; i < n; i++) draw(L[(n < L.length ? ptr + i : i) % L.length], t); for (const e of L) if (e.pet.t - e.pet.ev < 1.6 && e.t !== t) draw(e, t); // chi sta facendo un gesto lo finisce
+  const n = Math.min(L.length, Math.max(Math.floor(cap), Math.ceil(L.length / 4))); for (const e of L) if (!e.done) draw(e, t);
+  for (let i = 0; i < n; i++) draw(L[(ptr + i) % L.length], t); ptr = (ptr + n) % L.length; for (const e of L) if (e.t !== t && (e.pet.t - e.pet.ev < 1.6 || e.goal != null)) draw(e, t); // chi sta facendo un gesto lo finisce
 }
-export const Z = window.Z3 = { ok: false, look: lookOf, get: () => null, isola: () => null, mount, geo: loadGeo, play: (id, e = 'happy') => { for (const [k, x] of TH3) if (k.endsWith(id) && x.pet) x.pet.play(e); if (isl) isl.play(id, e) }, walk: (key, v) => { const e = TH3.get(key); if (e) e.walk = v }, stats: () => ({ cap, slow, n: TH3.size, tris: R.info.render.triangles, isl: isl && isl.lv, px: isl && [isl.cv.width, isl.cv.height], I: isl }) };
+export const Z = window.Z3 = { ok: false, get rr() { return R }, look: lookOf, get: () => null, isola: () => null, mount, geo: loadGeo, play: (id, e = 'happy') => { for (const [k, x] of TH3) if (k.endsWith(id) && x.pet) x.pet.play(e); if (isl) isl.play(id, e) }, walk: (key, v) => { const e = TH3.get(key); if (e) e.walk = v }, stats: () => ({ cap, slow, n: TH3.size, tris: R.info.render.triangles, isl: isl && isl.lv, px: isl && [isl.cv.width, isl.cv.height], I: isl }) };
 try {
   init(); sc = new T.Scene(); lights(sc); cam = new T.PerspectiveCamera(24, 1, .05, 200);
   IO = new IntersectionObserver(l => l.forEach(x => x.target.e3.vis = x.isIntersecting), { rootMargin: '80px' });
-  META = await (await fetch(new URL('animali.json?v=18', base))).json(); Z.ok = true; dispatchEvent(new Event('zoo3d')); requestAnimationFrame(loop);
+  META = await (await fetch(new URL('animali.json?v=19', base))).json(); Z.ok = true; dispatchEvent(new Event('zoo3d')); requestAnimationFrame(loop);
 } catch (e) { console.warn('3D non disponibile, restano i simboli:', e) }

@@ -1,9 +1,10 @@
 <!DOCTYPE html><html lang="it"><meta charset="utf-8"><title>Prova accessori</title>
 <!-- Banco di prova: fotografa gli accessori sugli animali. Dalla console: await foglio({acc:['h1'],vista:'f'}) -->
-<body style="background:#dfeee2"><script src="../catalogo.js"></script><script type="module">
+<body style="background:#dfeee2"><script src="../nuovi.js"></script><script src="../catalogo.js"></script><script type="module">
 import * as T from '../vendor/three-0.188.min.js';
 import { makePet, blit, lights, basic, Z } from '../zoo3d.js';
-import { makeHuman } from '../cosmetici3d.js';
+import { makeHuman, makeAcc, tick } from '../cosmetici3d.js';
+import { size, place, isCape as CAPE } from '../adatta.js';
 const sc = new T.Scene(); lights(sc); const cam = new T.PerspectiveCamera(20, 1, .05, 50), P = {};
 const pet = async (sp, k = '.lo') => P[sp + k] ||= await makePet(sp, 0, k);
 const YAW = { q: .5, f: 0, s: PI2(1), b: PI2(2) - .45, B: PI2(2) }; function PI2(n) { return n * Math.PI / 2 }
@@ -44,6 +45,47 @@ window.controllo = async () => {
     if (c === 'toy' && B.min.y < -.03) say('sotto terra ' + B.min.y.toFixed(2)); if (c === 'toy' && B.min.x < .15) say('addosso');
   }
   return n + ' combinazioni, ' + bad.length + ' problemi' + (bad.length ? ': ' + bad.join('; ') : '');
+};
+// Le creature, vestite come si vuole. await creature([50,51], { w: { hat: 'h63' }, nome: 'x' })
+window.creature = async (L, { w = {}, cella = 120, col = 14, nome = '', giro = .5, k = '.lo' } = {}) => {
+  const cv = document.createElement('canvas'), c1 = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = col * cella; cv.height = Math.ceil(L.length / col) * cella; c1.width = c1.height = cella; x.fillStyle = '#dfeee2'; x.fillRect(0, 0, cv.width, cv.height); x.font = '10px sans-serif';
+  for (let i = 0; i < L.length; i++) { const e = Array.isArray(L[i]) ? L[i] : [L[i], w], p = await makePet(e[0], 0, k); p.wear(e[1]); p.mix = 0; p.update(.6, .01); const ex = c => p.acc[c]?.userData.ext, H = Math.max(p.top, ...['hat', 'back', 'toy'].map(c => ex(c)?.top || 0)) + (p.M.gait === 'float' ? .25 : 0), W = Math.max(p.M.wide, -p.M.long[0] * .8, ex('toy')?.side || 0), hh = Math.max(H / 2, W) + .08, d = hh / Math.tan(cam.fov * Math.PI / 360); p.g.rotation.y = giro; cam.position.set(0, H / 2 + d * .15, d); cam.lookAt(0, H / 2, 0); cam.updateProjectionMatrix(); sc.add(p.g); blit(c1, sc, cam); sc.remove(p.g); p.dispose(); const X = i % col * cella, Y = (i / col | 0) * cella; x.drawImage(c1, X, Y); x.fillStyle = '#123'; x.fillText(SPN[e[0]].slice(0, 22), X + 2, Y + 10) }
+  document.body.replaceChildren(cv); if (nome) await fetch('/save?n=' + nome, { method: 'POST', body: await new Promise(r => cv.toBlob(r, 'image/jpeg', .88)) }); return nome;
+};
+// Misura con il disegno vero ogni accessorio su ogni creatura: quanta parte se ne vede, se copre gli occhi, se tocca terra o entra nel corpo.
+// await misura(0, 50) prova i modelli da 0 a 49 con tutte le loro creature; i risultati stanno in window.MIS (una riga per combinazione: [creatura, accessorio, visto, occhi, più basso, dentro]).
+window.misura = async (da = 0, a = 50, { acc = AL.map(x => x[0]), px = 48 } = {}) => {
+  const N = 40, S = px * N, rt = new T.WebGLRenderTarget(S, S, { samples: 0 }), buf = new Uint8Array(S * S * 4), Rr = Z.rr, sc = new T.Scene(), cam = new T.PerspectiveCamera(20, 1, .05, 50), one = { blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, side: T.DoubleSide, toneMapped: false };
+  const nero = new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide }), verde = new T.MeshBasicMaterial({ color: '#0f0', ...one }), rosso = new T.MeshBasicMaterial({ color: '#f00', ...one, depthTest: false, depthWrite: false }), blu = new T.MeshBasicMaterial({ color: '#00f', ...one }), M0 = basic(), OB = new Map(), out = window.MIS ||= [], OC = window.OCCHI ||= {};
+  const cat = Object.fromEntries(AL.map(x => [x[0], x[4]])), YW = { hat: .4, eyes: 0, neck: 0, back: PI2(2) - .45, toy: .42 }; let cell = 0, job = []; Rr.setRenderTarget(rt); Rr.setScissorTest(false); Rr.setClearColor(0, 0); Rr.autoClear = false; Rr.clear();
+  const flush = () => { Rr.readRenderTargetPixels(rt, 0, 0, S, S, buf); const c = new Int32Array(N * N * 3); for (let y = 0, i = 0; y < S; y++) { const q = (y / px | 0) * N; for (let x = 0; x < S; x++, i += 4) { const k = (q + (x / px | 0)) * 3; if (buf[i] > 99) c[k]++; if (buf[i + 1] > 99) c[k + 1]++; if (buf[i + 2] > 99) c[k + 2]++ } } job.forEach((r, i) => r(c[i * 3], c[i * 3 + 1], c[i * 3 + 2])); job = []; cell = 0; Rr.clear() };
+  const shot = r => { Rr.setViewport(cell % N * px, (cell / N | 0) * px, px, px); rt.viewport.set(cell % N * px, (cell / N | 0) * px, px, px); Rr.setRenderTarget(rt); Rr.render(sc, cam); job.push(r); if (++cell === N * N) { rt.viewport.set(0, 0, S, S); Rr.setRenderTarget(rt); flush() } };
+  // Un accessorio fuso in un pezzo solo, nel suo spazio.
+  const fuso = o => { const P = [], v = new T.Vector3(); const sv = [o.position.clone(), o.rotation.clone(), o.scale.clone()]; o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrixWorld(true); o.traverse(x => { if (!x.isMesh) return; const A = x.geometry.attributes.position, I = x.geometry.index; for (let i = 0; i < (I ? I.count : A.count); i++) { v.fromBufferAttribute(A, I ? I.getX(i) : i).applyMatrix4(x.matrixWorld); P.push(v.x, v.y, v.z) } }); o.position.copy(sv[0]); o.rotation.copy(sv[1]); o.scale.copy(sv[2]); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); return g };
+  const v = new T.Vector3();
+  for (let b = da; b < a; b++) {
+    const L = SPB.map((q, i) => q === b ? i : -1).filter(i => i >= 0), loc = new Map();
+    for (const sp of L) {
+      const p = await makePet(sp, 0, '.mini'), M = p.M, n = p.n; p.g.remove(p.shadow); for (const q in p.B) p.B[q].rotation?.set(0, 0, 0); p.B.body.scale.set(p.v.f, 1, p.v.f); p.B.body.position.copy(p.B.body.userData.p); p.B.body.position.y += p.v.up; p.mesh.material = nero; for (const x of p.parts) x.o.traverse(q => { if (q.isMesh) q.material = nero });
+      const g = p.mesh.geometry, I = g.index.array, eb = [p.sk.bones.indexOf(p.B.eyeL), p.sk.bones.indexOf(p.B.eyeR)], si = g.attributes.skinIndex, ge = new T.BufferGeometry(); for (const k of ['position', 'skinIndex', 'skinWeight']) ge.setAttribute(k, g.attributes[k]); ge.setIndex([...I].filter((_, i) => eb.includes(si.getX(I[i - i % 3])))); const ey = new T.SkinnedMesh(ge, blu); ey.bind(p.sk, p.mesh.bindMatrix); ey.frustumCulled = false; ey.renderOrder = 2; p.in.add(ey); sc.add(p.g); p.g.rotation.y = 0; p.dirty = true; p.g.updateMatrixWorld(true);
+      // Il corpo vero, vertice per vertice: larghezza massima a destra per fasce di 5 cm.
+      const W = new Float32Array(80), P = g.attributes.position; for (let i = 0; i < P.count; i++) { p.mesh.getVertexPosition(i, v); v.applyMatrix4(p.mesh.matrixWorld); const k = Math.floor(v.y * 20); if (k >= 0 && k < 80 && v.z > -.15 && v.z < .75) W[k] = Math.max(W[k], v.x) }
+      const H = p.top + .5, W0 = Math.max(M.wide, .4), look = c => { const toy = c === 'toy', hh = Math.max(H / 2, W0, toy ? .85 : 0) + .05, d = hh / Math.tan(cam.fov * Math.PI / 360); cam.position.set(toy ? .25 : 0, H / 2 + d * .1, d); cam.lookAt(toy ? .25 : 0, H / 2, 0); cam.updateMatrixWorld(); p.g.rotation.y = YW[c]; p.dirty = true; p.g.updateMatrixWorld(true) };
+      for (const c of ['hat', 'neck', 'toy']) { look(c); p.parts.forEach(x => x.o.visible = x.slot !== c); shot((r, g, b) => OC[sp + c] = b) }
+      let lc = '';
+      for (const id of acc) {
+        const c = cat[id]; if (c !== lc) { look(c); p.parts.forEach(x => x.o.visible = x.slot !== c); lc = c }
+        const z = size(M, c), own = c === 'eyes' || c === 'neck' || CAPE(id), key = id + (own ? JSON.stringify(z) + (M.fit.stalk || 0) : ''), store = own ? loc : OB; let e = store.get(key); if (!e) { const o = makeAcc(c, id, M0, ...z); tick(o, 0); store.set(key, e = { o, s: o.scale.clone() }) }
+        const o = e.o; o.removeFromParent(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.copy(e.s); const [bn, q] = place(n, M, c, id, o); if (!e.g) { e.g = fuso(o); e.g.computeBoundingBox() }
+        const m1 = new T.Mesh(e.g, verde), m2 = new T.Mesh(e.g, rosso), t = new T.Group(), ab = bn ? p.abs[bn] : [0, 0, 0]; m1.frustumCulled = m2.frustumCulled = false; m1.renderOrder = 1; m2.renderOrder = 3; t.add(m1, m2); t.position.set(q[0] - ab[0], q[1] - ab[1], q[2] - ab[2]); t.rotation.copy(o.rotation); t.scale.copy(o.scale); (bn ? p.B[bn] : p.g).add(t); const ry = p.g.rotation.y; p.g.rotation.y = 0; p.g.updateMatrixWorld(true);
+        let low = 9, inn = 0; const A = e.g.attributes.position, mw = t.matrixWorld, el = mw.elements; if (c === 'toy') { for (let i = 0; i < A.count; i += 2) { v.fromBufferAttribute(A, i).applyMatrix4(mw); low = Math.min(low, v.y); const k = Math.floor((v.y - (M.gait === 'float' ? .17 : 0)) * 20); if (k >= 0 && k < 80 && W[k]) inn = Math.max(inn, W[k] - v.x) } } else if (c !== 'hat' && c !== 'eyes') for (let i = 0; i < A.count; i++) low = Math.min(low, el[1] * A.getX(i) + el[5] * A.getY(i) + el[9] * A.getZ(i) + el[13]);
+        p.g.rotation.y = ry; p.dirty = true; p.g.updateMatrixWorld(true); const row = [sp, id, 0, 0, +low.toFixed(3), +inn.toFixed(3)]; out.push(row); shot((r, g, b) => { row[2] = r ? g / r : -1; row[3] = b }); t.removeFromParent();
+      }
+      sc.remove(p.g); ge.dispose(); p.dispose();
+    }
+    for (const e of loc.values()) { e.g && e.g.dispose(); e.o.traverse(x => x.geometry && x.geometry.dispose()) } window.FATTO = b; await new Promise(r => setTimeout(r));
+  }
+  rt.viewport.set(0, 0, S, S); Rr.setRenderTarget(rt); flush(); Rr.setRenderTarget(null); Rr.autoClear = true; rt.dispose(); return out.length;
 };
 window.pronto = Z.ok; window.T3 = T; window.pet = pet;
 </script></html>

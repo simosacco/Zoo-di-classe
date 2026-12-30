@@ -11,8 +11,8 @@ export const lat = (pts, u = 32) => { const a = pts.reduce((s, p, i) => { const 
 export function box(w, h, d, r = .03) { const s = new T.Shape(), x = w / 2 - r, y = h / 2 - r; s.absarc(x, y, r * .01, 0, PI / 2); s.absarc(-x, y, r * .01, PI / 2, PI); s.absarc(-x, -y, r * .01, PI, PI * 1.5); s.absarc(x, -y, r * .01, PI * 1.5, TAU); const g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, d - 2 * r), bevelSize: r, bevelThickness: r, bevelSegments: 3, curveSegments: 3 }); g.translate(0, 0, -d / 2 + r); return g }
 export function ext(pts, d, b = .015, curve) { const s = new T.Shape(); if (curve) curve(s); else pts.forEach((p, i) => i ? s.lineTo(...p) : s.moveTo(...p)); const g = new T.ExtrudeGeometry(s, { depth: d, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 14 }); g.translate(0, 0, -d / 2); return g }
 export const tube = (pts, r, n = 24, closed = false) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)), closed), n, r, 10, closed);
-const starP = (R, r, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = i / n * PI + PI / 2, q = i % 2 ? r : R; return [Math.cos(a) * q, Math.sin(a) * q] });
-const heart = k => s => { s.moveTo(0, -k * .9); s.bezierCurveTo(-k * 1.5, k * .1, -k * .9, k * 1.15, 0, k * .45); s.bezierCurveTo(k * .9, k * 1.15, k * 1.5, k * .1, 0, -k * .9) };
+export const starP = (R, r, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = i / n * PI + PI / 2, q = i % 2 ? r : R; return [Math.cos(a) * q, Math.sin(a) * q] });
+export const heart = k => s => { s.moveTo(0, -k * .9); s.bezierCurveTo(-k * 1.5, k * .1, -k * .9, k * 1.15, 0, k * .45); s.bezierCurveTo(k * .9, k * 1.15, k * 1.5, k * .1, 0, -k * .9) };
 
 /* ---------- raccoglitore: tante forme, una maglia ---------- */
 const _c = new T.Color(), _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler();
@@ -37,7 +37,7 @@ export class Kit {
 // Parte animata: fn(oggetto, tempo) viene chiamata a ogni fotogramma.
 const anim = (o, fn) => { o.userData.anim = fn; return o };
 const glass = (col, op) => new T.MeshStandardMaterial({ color: col, transparent: true, opacity: op, roughness: .05, metalness: .1, depthWrite: false, side: T.DoubleSide });
-const GOLD = '#ffc93c', RED = '#e5484d', BLUE = '#3b82f6', DARK = '#2b2b33';
+export const GOLD = '#ffc93c', RED = '#e5484d', BLUE = '#3b82f6', DARK = '#2b2b33';
 const petals = (k, col, c, R = .05, o = {}) => { const n = 5, [x, y, z] = o.p || [0, 0, 0], M = new T.Matrix4().makeRotationFromEuler(new T.Euler(...(o.r || [0, 0, 0]))), at = v => { const q = new T.Vector3(...v).applyMatrix4(M); return [q.x + x, q.y + y, q.z + z] }; for (let i = 0; i < n; i++) { const a = i / n * TAU; k.add(sph(R, 10, 8), col, { p: at([Math.cos(a) * R, Math.sin(a) * R, 0]), s: [1, 1, .55] }) } k.add(sph(R * .6, 10, 8), c, { p: at([0, 0, R * .35]) }) };
 
 /* ---------- cappelli: origine in cima alla testa, raggio testa .4 ---------- */
@@ -110,12 +110,12 @@ const HAT = {
 export const HATS = { h1: [.2, .01], h2: [.215, 0], h3: [.29, -.08], h4: [.25, -.07], h5: [.24, 0], h6: [.33, -.11], h7: [.25, -.02], h8: [.27, -.05], h9: [.22, -.02], h10: [.17, 0], h11: [0, 0, 'cerchio'], h12: [.32, -.1], h13: [.23, -.04], h14: [.29, -.06, 'anello'], h15: [.27, -.04, 'morbido'], h16: [0, 0, 'casco'], h17: [.3, -.09], h18: [.24, 0], h19: [.3, -.05], h20: [.12, 0, 'vola'], h21: [.31, -.1], h22: [.2, 0], h23: [.13, -.06], h24: [.34, -.13], h25: [0, 0, 'cerchio'], h26: [0, 0, 'cerchio'], h27: [.24, -.01], h28: [.33, -.11], h29: [.25, 0], h30: [.24, 0], h31: [.12, 0, 'vola'], h32: [.34, -.11], h33: [.345, -.16], h34: [.27, -.01], h35: [.33, -.11], h36: [.262, -.03], h37: [.245, -.02], h38: [.26, -.02, 'morbido'], h39: [.28, -.03], h40: [.17, -.01], h41: [.17, .01], h42: [.24, -.04], h43: [.24, 0], h44: [.24, 0], h45: [.2, 0], h46: [.2, -.03, 'morbido'], h47: [.15, 0], h48: [.08, 0], h49: [.35, -.11], h50: [.12, 0, 'vola'], h51: [.37, -.12], h52: [.12, 0, 'vola'], h53: [0, 0, 'cerchio'], h54: [0, 0, 'cerchio'], h55: [0, 0, 'cerchio'], h56: [0, 0, 'cerchio'], h57: [0, 0, 'cerchio'], h58: [.3, -.06, 'anello'], h59: [.24, 0], h60: [.3, .03], h61: [.33, -.13], h62: [.27, -.05, 'morbido'] };
 
 /* ---------- occhiali: origine tra gli occhi; w = metà distanza, r = raggio occhio ---------- */
-const lens2 = (k, w, r, ring, lens, o = {}) => { const R = Math.min(r * 1.75, w * .86), z = .055; for (const s of [1, -1]) { if (ring) k.add(ring(R), o.col, { p: [s * w, 0, z], r: [0, s * .22, 0], g: .7, m: o.m || 0 }); if (lens) k.add(lens(R), o.l, { p: [s * w, 0, z], r: [0, s * .22, 0], g: .95 }); k.add(tube([[s * (w + R * .9), .02, z - .02], [s * (w + R * 1.1), .02, -.1], [s * (w + R * .9), .0, -.32]], .013), o.col, { g: .6, m: o.m || 0 }) } k.add(tube([[-w + R * .92, .01, z + .005], [0, .035, z + .03], [w - R * .92, .01, z + .005]], .014), o.col, { g: .6, m: o.m || 0 }); return R };
-const clear = (k, w, R, col, op, z = .06) => { for (const s of [1, -1]) { const m = new T.Mesh(new T.CircleGeometry(R, 28), glass(col, op)); m.position.set(s * w, 0, z); m.rotation.y = s * .22; m.renderOrder = 3; k.sub(m) } };
+export const lens2 = (k, w, r, ring, lens, o = {}) => { const R = Math.min(r * 1.75, w * .86), z = .055; for (const s of [1, -1]) { if (ring) k.add(ring(R), o.col, { p: [s * w, 0, z], r: [0, s * .22, 0], g: .7, m: o.m || 0 }); if (lens) k.add(lens(R), o.l, { p: [s * w, 0, z], r: [0, s * .22, 0], g: .95 }); k.add(tube([[s * (w + R * .9), .02, z - .02], [s * (w + R * 1.1), .02, -.1], [s * (w + R * .9), .0, -.32]], .013), o.col, { g: .6, m: o.m || 0 }) } k.add(tube([[-w + R * .92, .01, z + .005], [0, .035, z + .03], [w - R * .92, .01, z + .005]], .014), o.col, { g: .6, m: o.m || 0 }); return R };
+export const clear = (k, w, R, col, op, z = .06) => { for (const s of [1, -1]) { const m = new T.Mesh(new T.CircleGeometry(R, 28), glass(col, op)); m.position.set(s * w, 0, z); m.rotation.y = s * .22; m.renderOrder = 3; k.sub(m) } };
 // Montatura a poligono (n lati), mascherina con i buchi per gli occhi, stanghetta.
-const frameN = (n, a0, R, th) => ext(null, .022, .008, s => { const go = (q, r) => { for (let i = 0; i <= n; i++) { const a = a0 + i / n * TAU; q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r) } }; go(s, R); const h = new T.Path(); go(h, R - th); s.holes.push(h) });
-const arm = (k, s, w, R, col, q = .013) => k.add(tube([[s * (w + R * .95), .0, .05], [s * (w + R * 1.12), .01, -.1], [s * (w + R * .95), .0, -.32]], q), col, { g: .6 });
-const mask = (k, w, r, col, draw) => { for (const s of [1, -1]) { k.add(ext(null, .016, .01, h => { draw(s, h); const o = new T.Path(); o.absellipse(0, 0, r * 1.28, r * 1.35, 0, TAU); h.holes.push(o) }), col, { p: [s * w, 0, .05], r: [0, s * .3, 0], g: .5 }); arm(k, s, w, r * 1.9, col, .012) } };
+export const frameN = (n, a0, R, th) => ext(null, .022, .008, s => { const go = (q, r) => { for (let i = 0; i <= n; i++) { const a = a0 + i / n * TAU; q[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r) } }; go(s, R); const h = new T.Path(); go(h, R - th); s.holes.push(h) });
+export const arm = (k, s, w, R, col, q = .013) => k.add(tube([[s * (w + R * .95), .0, .05], [s * (w + R * 1.12), .01, -.1], [s * (w + R * .95), .0, -.32]], q), col, { g: .6 });
+export const mask = (k, w, r, col, draw) => { for (const s of [1, -1]) { k.add(ext(null, .016, .01, h => { draw(s, h); const o = new T.Path(); o.absellipse(0, 0, r * 1.28, r * 1.35, 0, TAU); h.holes.push(o) }), col, { p: [s * w, 0, .05], r: [0, s * .3, 0], g: .5 }); arm(k, s, w, r * 1.9, col, .012) } };
 const EYES = {
   e1: (k, w, r) => lens2(k, w, r, null, R => ext(null, .025, .012, s => { s.moveTo(-R, R * .75); s.lineTo(R, R * .75); s.quadraticCurveTo(R * 1.1, -R * .8, 0, -R * .85); s.quadraticCurveTo(-R * 1.1, -R * .8, -R, R * .75) }), { col: '#1d1d24', l: '#1d1d24' }),
   e2: (k, w, r) => { const W = w + r * 1.9, H = r * 1.75, ov = (a, b) => s => s.absellipse(0, 0, a, b, 0, TAU); k.add(tor(1, .12, TAU, 40), '#22b8cf', { s: [W, H, .3], p: [0, 0, .05], g: .6 }).add(tor(1, .07, TAU, 40), '#12343b', { s: [W * .98, H * .98, .5], p: [0, 0, .0] }); const m = new T.Mesh(new T.ShapeGeometry((() => { const s = new T.Shape(); ov(W, H)(s); return s })(), 24), glass('#9be7ff', .35)); m.position.z = .06; m.renderOrder = 3; k.sub(m); for (const s of [1, -1]) k.add(tube([[s * W, 0, .03], [s * (W + .05), 0, -.14], [s * W, 0, -.36]], .03), '#12343b') },
@@ -194,10 +194,10 @@ const NECK = {
 };
 
 /* ---------- schiena: origine sul dorso, verso l’esterno = −z, verso la testa = +y ---------- */
-const wing = (parts, amp, sp, y = .12) => (k => { const mk = s => { const h = new Kit(); parts(h, s); return h }; k.flies = [1, -1].map(s => [mk(s), [s * .07, y, -.05], (o, t) => { o.rotation.y = s * (.45 + Math.sin(t * sp) * amp) }]) });
+export const wing = (parts, amp, sp, y = .12) => (k => { const mk = s => { const h = new Kit(); parts(h, s); return h }; k.flies = [1, -1].map(s => [mk(s), [s * .07, y, -.05], (o, t) => { o.rotation.y = s * (.45 + Math.sin(t * sp) * amp) }]) });
 // Mantello. In piedi scende lungo la schiena (f.L = lunghezza, più corta se c’è la coda); a quattro zampe si appoggia sul dorso seguendo le fette f.dr.
 // inn, out = colori dentro e fuori; o.f(u, v) colora il motivo (u −.5…+.5, v 0 in alto … 1 in fondo); o.more aggiunge dettagli.
-const cape = (k, f = {}, inn, out, band, o = {}) => {
+export const cape = (k, f = {}, inn, out, band, o = {}) => {
   const g = new T.PlaneGeometry(1, 1, 24, 18), P = g.attributes.position, dr = f.flat && f.dr, L = f.L || .82, uv = [];
   const on = (u, v, lift) => { const N = dr.length - 1, q0 = v * (N + 2.6), q = Math.min(q0, N - .001), e = q0 - q, j = Math.floor(q), t = q - j, a = u * 2.4, h = Math.min(3.999, Math.abs(a) / .3), i = Math.floor(h), w = h - i, m = c => dr[j][c] + (dr[j + 1][c] - dr[j][c]) * t, r = m(2 + i) * (1 - w) + m(3 + i) * w + lift; return [Math.sin(a) * r, f.ya + Math.cos(a) * r - e * .11, m(0) - e * .062] }; // dopo il dorso il mantello ricade dietro
   for (let i = 0; i < P.count; i++) {
@@ -207,6 +207,7 @@ const cape = (k, f = {}, inn, out, band, o = {}) => {
   g.computeVertexNormals(); const b = g.clone(), I = b.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t } b.computeVertexNormals(); dr ? b.translate(0, .008, 0) : b.translate(0, 0, -.008);
   let n = 0; const J = Array.from(I), c = new Kit().add(g, inn, { g: .3 }).add(b, out, { g: .3, ...(o.f && { f: () => o.f(...uv[J[n++]]) || out }) });
   c.add(tube(dr ? [-.5, -.33, -.17, 0, .17, .33, .5].map(u => on(u, 0, .05)) : [[-.27, .22, -.06], [0, .25, -.12], [.27, .22, -.06]], .035), band, { m: .4, g: .6 });
+  if (o.em) { if (dr) { const m = on(0, .42, .1), q = on(0, .55, .1); o.em(c, { p: m, r: [-PI / 2 - Math.atan2(m[1] - q[1], m[2] - q[2]), 0, PI, 'XYZ'], s: 1.5 }) } else o.em(c, { p: [0, .22 - .45 * L, -.05 - .06 - .45 * .16 - .035], r: [.1, PI, 0], s: 1.5 }) } // il disegno al centro del mantello
   if (dr) k.sub(c.done(k.mat)); else k.fly = [c, [0, 0, 0], (q, t) => { q.rotation.x = .05 + Math.sin(t * 1.8) * .05 }];
 };
 const BACK = {
@@ -343,8 +344,8 @@ function human(L) {
 }
 
 /* ---------- costruzione ---------- */
-const ALLB = { hat: HAT, eyes: EYES, neck: NECK, back: BACK, toy: TOY };
-function finish(k, mat, fn, ...a) { k.mat = mat; fn(k, ...a); if (k.after) k.after(k); for (const [q, p, f] of k.flies || (k.fly ? [k.fly] : [])) { const o = q.done(mat); o.position.set(...p); k.sub(anim(o, f)) } const o = k.done(mat); o.userData.live = []; o.traverse(x => { if (x.userData.anim) o.userData.live.push(x) }); return o }
+export const ALLB = { hat: HAT, eyes: EYES, neck: NECK, back: BACK, toy: TOY };
+export function finish(k, mat, fn, ...a) { k.mat = mat; fn(k, ...a); if (k.after) k.after(k); for (const [q, p, f] of k.flies || (k.fly ? [k.fly] : [])) { const o = q.done(mat); o.position.set(...p); k.sub(anim(o, f)) } const o = k.done(mat); o.userData.live = []; o.traverse(x => { if (x.userData.anim) o.userData.live.push(x) }); return o }
 export const has = (c, id) => !!(ALLB[c] && ALLB[c][id]);
 // Costruisce un cosmetico; per gli occhiali servono distanza e raggio degli occhi.
 // Per il collo w = { w, l, u, a }: mezza larghezza, mezza profondità, grandezza dei ciondoli, inclinazione. Per la schiena w = misure del dorso.
@@ -352,9 +353,9 @@ export const makeAcc = (c, id, mat, w, r = .07) => {
   const k = new Kit(); if (c === 'neck') { if (w) k.after = () => bend(k, w, BEADS.has(id)); return finish(k, mat, NECK[id]) }
   return finish(k, mat, ALLB[c][id], w ?? (c === 'eyes' ? .19 : {}), r);
 };
-const BEADS = new Set(['n3', 'n9', 'n12', 'n14', 'n16', 'n20', 'n26', 'n28', 'n32']);
+export const BEADS = new Set(['n3', 'n9', 'n12', 'n14', 'n16', 'n20', 'n26', 'n28', 'n32']);
 // Avvolge una collana (disegnata attorno a un cerchio di raggio 1) sul collo vero: l’anello diventa ovale, i ciondoli restano in proporzione e si appoggiano al petto.
-function bend(k, { w, l, u, a }, beads) {
+export function bend(k, { w, l, u, a }, beads) {
   const p = k.p, n = k.n;
   for (const [i0, i1] of k.r) {
     let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (let i = i0; i < i1; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]) }
@@ -370,7 +371,7 @@ export const makeDeco = (e, mat) => finish(new Kit(), mat, DEC[e]);
 // t = { ic, look }: personaggio di partenza e modifiche del docente.
 export function makeHuman(t, mat) {
   const L = lookOf(t), o = finish(new Kit(), mat, human(L)), at = { hat: [[0, 1.44, -.03], 1.02], eyes: [[0, 1.12, .36], 1], neck: [[0, .73, 0], 1], back: [[0, .62, -.2], 1], toy: [[.78, 0, .2], 1] };
-  for (const c in at) { const id = L.w[c]; if (!id || !has(c, id)) continue; const a = makeAcc(c, id, mat, { eyes: .14, neck: { w: .19, l: .19, u: .2, a: -.3 } }[c], .055), [p, s] = at[c]; a.position.set(...p); a.scale.setScalar(s); o.add(a); o.userData.live.push(...a.userData.live) }
+  for (const c in at) { const id = L.w[c]; if (!id || !has(c, id)) continue; const a = makeAcc(c, id, mat, { eyes: .14, neck: { w: .19, l: .19, u: .2, a: -.3 } }[c], .055), [p, s] = at[c]; a.position.set(...p); a.scale.setScalar(s); if (c === 'back' && (/^b(16|29|30|31)$/.test(id) || GEN[id] && (GEN[id][0] === 29 || GEN[id][0] === 30))) a.rotation.x = -.6; o.add(a); o.userData.live.push(...a.userData.live) } // palloncini e bandiere inclinati indietro: non entrano nei capelli
   return o;
 }
 export const tick = (o, t) => { for (const x of o.userData.live) x.userData.anim(x, t) };

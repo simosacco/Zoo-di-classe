@@ -67,7 +67,7 @@ export default async()=>{
  t('accesso e compiti arrivano online',srv.cls.srv1.data.stu.on===true&&srv.cls.srv1.data.asg.length===1);
  {const k=srv.cls.srv1.data.kids[0],s0=k.stars;k.stars=s0-3;k.owned=['h1'];k.worn={hat:'h1'};srv.cls.srv1.rev++;g('DB.list[0].state.kids[0].stars+=1;0');await g('run(async()=>{await pullAll();await pushAll()})');const n=srv.cls.srv1.data.kids[0];
  t('l’alunno compra mentre il docente dà una stella: valgono entrambi',n.stars===s0-2&&n.owned[0]==='h1'&&n.worn.hat==='h1');g('DB.list[0].state.kids[0].stars=11;S.stu.on=false;S.asg=[];0');await g('run(pushAll)')}
- {const c=window.ZOO_CONFIG,L=await fetch(c.url+'/rest/v1/catalog?select=id,cat,price,name',{headers:{apikey:c.key}}).then(r=>r.json()),A=g('AL');t('listino del server uguale al catalogo',L.length===A.length&&A.every(a=>L.some(x=>x.id===a[0]&&x.cat===a[4]&&x.price===a[3]&&x.name===a[2])))}
+ {const c=window.ZOO_CONFIG,L=(await Promise.all([0,1000].map(o=>fetch(c.url+'/rest/v1/catalog?select=id,cat,price,name&order=id&offset='+o,{headers:{apikey:c.key}}).then(r=>r.json())))).flat(),A=g('AL');t('listino del server uguale al catalogo',L.length===A.length&&A.every(a=>L.some(x=>x.id===a[0]&&x.cat===a[4]&&x.price===a[3]&&x.name===a[2])))}
  srv.mem[0].role='viewer';await g('run(async()=>{await pullAll()})');g("S.view='classe';render()");
   t('sola lettura: comandi nascosti, pagina Classi visibile',getComputedStyle(document.querySelector('.stp')).display==='none'&&getComputedStyle(document.querySelector(".tab[data-v='classi']")).display!=='none');
   document.querySelector(".kid [data-a='st'][data-n='1']").click();t('sola lettura: le modifiche sono bloccate',g('S.kids[0].stars')===11);if(dl())press('OK');
@@ -100,7 +100,7 @@ video:"CERCA: ciclo dell’acqua bambini\nNOTA: Spiega la pioggia\nLINK: https:/
  window.__t=g("iaPrompt({k:'cls',tp:'x',cl:'x',n:5,df:'media',ex:'',t:Object.keys(IAT)})").split('ESEMPIO')[1];{const r=g('iaParse(window.__t,false)');t('IA: gli esempi del prompt sono tutti validi',r.quiz[0].qs.length===9&&!r.err.length)}
  g("S=DB.list[0].state=fix(mk());S.view='quiz';S.ia={k:'cls'};render()");document.querySelector('#iart').value=IAX.pulita;click('jiar');click('jias');t('IA: quiz salvato e giocabile',g('S.quiz.length')===1&&!!document.querySelector("[data-a='qplay']:not([disabled])"))}
  t('email lette da testo copiato',JSON.stringify(g('mails')('Anna R. <Anna@Scuola.it>; marco@gmail.com, marco@gmail.com\nrotta@x'))==='{"ok":["anna@scuola.it","marco@gmail.com"],"bad":["rotta@x"]}');
- {const r=g('sano')({quiz:[{title:'<b>',qs:[{t:'mc',q:'a',o:['x','y'],a:5},{t:'mc',q:'b',o:['x','y'],a:1,img:'https://spia.example/x.png'},{t:'hot',q:'c'},null,'z'],prize:{stars:1e9,to:'k1'}},7],kits:[{accs:['zzz','h1'],stars:'3'}],ev:'no',dx:['🌳','x'],kids:[{nick:'Anna Rossi',sp:99,lv:-3,stars:'2'}]});
+ {const r=g('sano')({quiz:[{title:'<b>',qs:[{t:'mc',q:'a',o:['x','y'],a:5},{t:'mc',q:'b',o:['x','y'],a:1,img:'https://spia.example/x.png'},{t:'hot',q:'c'},null,'z'],prize:{stars:1e9,to:'k1'}},7],kits:[{accs:['zzz','h1'],stars:'3'}],ev:'no',dx:['🌳','x'],kids:[{nick:'Anna Rossi',sp:99999,lv:-3,stars:'2'}]});
  t('pacchetto rovinato: resta solo ciò che è valido',r.quiz.length===2&&r.quiz[0].qs.length===1&&!r.quiz[0].qs[0].img&&r.quiz[0].prize.stars===100&&r.quiz[0].prize.to==='right'&&r.kits[0].accs.join()==='h1'&&r.kits[0].stars===3&&!r.ev&&r.dx.join()==='🌳'&&r.kids[0].nick==='AnnaRossi'&&r.kids[0].sp===g('SPEC.length')-1&&r.kids[0].lv===1)}
  {const full=g("S.quiz=[demoQuiz()];S.kids=[K0('a','Aria',3,12,5,['h2'],{hat:'h2'})];S.teachers[0].walk=true;JSON.stringify([S.quiz[0].qs,S.kids,S.kits,S.teachers])"),v=g('sano')(JSON.parse(JSON.stringify(g("packOf('classe').o"))),true);
  t('copia di una classe: identica all’originale',g('stab')(JSON.parse(full))===g('stab')([v.quiz[0].qs,v.kids,v.kits,v.teachers]))}
@@ -127,7 +127,7 @@ video:"CERCA: ciclo dell’acqua bambini\nNOTA: Spiega la pioggia\nLINK: https:/
  g("S.view='armadio';S.sel='a';S.tm=false;render()");t('oggetto nascosto: non in vendita per l’alunno',!document.querySelector("#app [data-x='h2']"));
  // novità v12
  {t('rarità: quella del docente vince, valori strani ignorati',g("rarOf(AL[0],{rar:{h1:2}})===2&&rarOf(AL[0],{rar:{h1:9}})===1&&rarOf(AL[0])===1"));
- t('scelte ricevute da un collega ripulite',g("stab(sano({shop:{price:{h1:2},hide:['h2'],rar:{h1:3,zz:1,h2:8},nosp:[3,99,'x',3]}}).shop)===stab({price:{h1:2},hide:['h2'],rar:{h1:3},nosp:[3]})"));
+ t('scelte ricevute da un collega ripulite',g("stab(sano({shop:{price:{h1:2},hide:['h2'],rar:{h1:3,zz:1,h2:8},nosp:[3,99999,'x',3]}}).shop)===stab({price:{h1:2},hide:['h2'],rar:{h1:3},nosp:[3]})"));
  g("S.shop={price:{},hide:[],nosp:SPEC.map((_,i)=>i).filter(i=>![5,6].includes(i))};S.kids=[];S.view='classe';S.kl=true;render()");
  document.querySelector('#klx').value='1. Luna\n2) Leo, Anna Rossi\n- Mia\nluna\nNomeTroppoLunghissimo\n12';click('jkadd');
  t('elenco incollato: aggiunti i validi, segnalati gli altri',g("S.kids.map(k=>k.nick).join()")==='Luna,Leo,Mia'&&document.querySelector('#klx').value==='Anna Rossi\nluna\nNomeTroppoLunghissimo');
@@ -164,6 +164,21 @@ video:"CERCA: ciclo dell’acqua bambini\nNOTA: Spiega la pioggia\nLINK: https:/
  await wait(50);t('dati ostili di un collega: '+nr+' pagine, nessun codice eseguito '+[...holes],nr>1000&&!holes.size&&!window.__evil);
  g("S.kids=[K0('a','x',0,1,0,[],{})];S.kids[0].nick='<img class=evil>';S.view='classe';render()");t('il testo ostile si vede, ma solo come testo',document.querySelector('#app').textContent.includes('<img class=evil>')&&!document.querySelector('.evil'));let no=0;try{await g('ytPlayer')(document.createElement('div'),X,{})}catch(e){no=e.message==='video'}t('codice video ostile rifiutato',no===true);
  delete srv.cls.ev;if(ok3)Z3.ok=true;g("USER=null;DB.list=[{id:'t1',name:'Uno',state:fix(mk())}];DB.cur='t1';S=DB.list[0].state;S.view='classe';render()")}
+ // novità v19
+ t('1050 creature e 1217 accessori: nomi e codici tutti diversi',g("SPN.length===1050&&new Set(SPN.map(x=>x.toLowerCase())).size===1050&&SPB.length===1050&&SPEC.length===1050&&AL.length===1217&&new Set(AL.map(a=>a[0])).size===1217&&new Set(AL.map(a=>a[2].toLowerCase())).size===1217"));
+ g("S=DB.list[0].state=fix(mk());S.shop.nosp=[1];0");t('un animale tolto prima della v19 toglie anche quelli nati da lui',g("SPB.every((b,i)=>spOk(i)===(b!==1))"));
+ g("S.shop={...S.shop,nosp:[...FANT]};0");t('chi voleva solo animali veri non riceve creature inventate',g("SPEC.every((_,i)=>spOk(i)===!isFant(i))&&spL().length>200"));
+ g("S.shop={...S.shop,nv:1,nosp:[1]};0");t('scelta nuova: vale solo per la creatura toccata',g("spL().length===1049"));
+ g("S.shop.nosp=[];S.kids=[];for(let i=0;i<50;i++)S.kids.push(K0('n'+i,'N'+i,spRnd(),1,0,[],{}));0");t('50 uova: 50 famiglie diverse',g("new Set(S.kids.map(k=>SPB[k.sp])).size===50"));
+ g("S.view='classe';S.selmode=true;S.msel=['n1','n2','n3'];UNDO.length=0;render()");click('jkdl');const dt=dl().textContent;press('Sì');
+ t('elimina i selezionati: chiede conferma con i nomi e toglie solo loro',dt.includes('N1, N2, N3')&&g("S.kids.length===47&&!S.kids.some(k=>['n1','n2','n3'].includes(k.id))&&!S.msel.length"));click('undo');t('eliminazione multipla: Annulla li riporta',g('S.kids.length===50'));
+ g("S.selmode=false;S.quiz=[demoQuiz()];S.quiz[0].id='zz';S.view='quiz';render()");click('jqa',"[data-id='zz']");await wait(30);t('quiz di classe scelto come compito',g("S.view==='compiti'&&S.ct==='quiz'")&&document.querySelector('#zq').value==='zz');
+ {const n=g('(S.asg||[]).length');document.querySelector("[data-a='zasg']").disabled=false;click('zasg');t('quiz di classe assegnato',g('S.asg.length')===n+1&&g("S.asg.some(a=>a.quiz==='zz')"))}
+ g("DB.pub=true;S.view='quiz';render()");t('alla LIM niente pagine Quiz e Guida',g("S.view==='classe'")&&['quiz','guida'].every(v=>{const b=document.querySelector(`.tabs [data-v='${v}']`);return!b||getComputedStyle(b).display==='none'}));g("DB.pub=false;render()");
+ g("LF.acc='DRAGO';S.view='catalogo';render()");t('ricerca accessori: senza badare a maiuscole',document.querySelectorAll('.ctg>*').length>0&&document.querySelectorAll('.ctg>*').length<=61&&g("flt('acc',AL,a=>a[2]).every(a=>/drago/i.test(a[2]))"));g("LF.acc='';0");
+ if(window.Z3&&Z3.ok){g("S.kids=[K0('a','Aria',0,1,0,['h1'],{})];S.sel='a';S.view='armadio';render()");await wait(400);const cv=document.querySelector('.big canvas'),e=cv.e3,ev=(n,o)=>cv.dispatchEvent(new PointerEvent(n,{pointerId:1,bubbles:true,...o})),y=e.yaw;
+  ev('pointerdown',{clientX:50,clientY:50,buttons:1});ev('pointermove',{clientX:90,clientY:70,buttons:1});const y1=e.yaw,p1=e.pitch;ev('pointermove',{clientX:300,clientY:50,buttons:0});ev('pointermove',{clientX:10,clientY:50,buttons:0});
+  t('si gira trascinando, anche in alto, e si ferma se il tasto non è più premuto',y1!==y&&p1>0&&e.yaw===y1);}
  t('ogni comando ha un nome leggibile '+[...new Set(bad)],!bad.length)
  }catch(e){out.push('ERRORE '+e.stack)}
  finally{saved===null?localStorage.removeItem('zoo4'):localStorage.setItem('zoo4',saved);document.querySelectorAll('dialog').forEach(d=>d.remove())}

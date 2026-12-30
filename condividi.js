@@ -27,7 +27,7 @@ function sano(o,full){
  L('ann',(x,i)=>({id:id(x,'a',i),title:sTx(x.title,120)||'Annuncio',text:sTx(x.text,1000),ic:sTx(x.ic,16).replace(/[<>&"'\w]/g,'')||'📣',st:ANST[x.st]?x.st:'festa'}));
  L('teachers',(x,i)=>{const l=ob(x.look),k={};for(const c of ['sk','hc','cc','tr'])if(/^#[0-9a-f]{6}$/i.test(l[c]))k[c]=l[c];if(l.hs!==undefined)k.hs=nInt(l.hs,0,20);if(l.bd!==undefined)k.bd=l.bd?1:0;if(l.w)k.w=wornOk(l.w);return {id:id(x,'t',i),name:sTx(x.name,40)||'Maestro/a',ic:['👩‍🏫','👨‍🏫','🧑‍🏫','🧙‍♀️','🧙‍♂️','🦸'].includes(x.ic)?x.ic:'👩‍🏫',show:!!x.show,...(x.walk?{walk:true}:{}),...(Object.keys(k).length?{look:k}:{})}});
  if(Array.isArray(o.dx))r.dx=[...new Set(o.dx.filter(decOk))];
- if(o.shop)r.shop={price:Object.fromEntries(Object.entries(ob(ob(o.shop).price)).filter(([k,v])=>accOk(k)&&+v>=0&&+v<1000).map(([k,v])=>[k,Math.round(+v)])),hide:[...new Set(lst(ob(o.shop).hide).filter(accOk))],rar:Object.fromEntries(Object.entries(ob(ob(o.shop).rar)).filter(([k,v])=>accOk(k)&&RAR[v]).map(([k,v])=>[k,+v])),nosp:[...new Set(lst(ob(o.shop).nosp).filter(i=>Number.isInteger(i)&&SPEC[i]))]};
+ if(o.shop)r.shop={price:Object.fromEntries(Object.entries(ob(ob(o.shop).price)).filter(([k,v])=>accOk(k)&&+v>=0&&+v<1000).map(([k,v])=>[k,Math.round(+v)])),hide:[...new Set(lst(ob(o.shop).hide).filter(accOk))],rar:Object.fromEntries(Object.entries(ob(ob(o.shop).rar)).filter(([k,v])=>accOk(k)&&RAR[v]).map(([k,v])=>[k,+v])),nosp:[...new Set(lst(ob(o.shop).nosp).filter(i=>Number.isInteger(i)&&SPEC[i]))],...(ob(o.shop).nv?{nv:1}:{})};
  if(o.au!==undefined)r.au=o.au!==false;return r;
 }
 const nuovo=(x,p)=>Object.assign(JSON.parse(JSON.stringify(x)),{id:p+Date.now()+Math.floor(Math.random()*1e6)});

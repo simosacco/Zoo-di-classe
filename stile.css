@@ -235,3 +235,6 @@ header[hidden]{display:none}.sw{display:flex;flex-direction:row;color:inherit;fo
 /* Modelli, scheda e timer */
 .ct .p3{pointer-events:none}.ct.off>.p3,.ct.off>b{opacity:.4}.ct.ed select{min-width:0;width:100%;border-width:2px;padding:4px 6px;font-size:14px}
 #tmr{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:8px;background:#15382a;color:#fff;border-radius:22px;padding:10px 14px 10px 22px;box-shadow:0 10px 30px #0006}#tmr b{font-size:clamp(40px,6vw,84px);line-height:1;font-variant-numeric:tabular-nums}#tmr.fine{background:#a83a00}
+.lf{flex:1 1 220px;max-width:460px;width:100%}.lfr{margin-top:12px;justify-content:flex-start}.ctg>p{grid-column:1/-1}.pgm{grid-column:1/-1;flex:1 0 100%;margin-top:4px}
+.giro{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:8px 0 2px}.giro .b{min-width:40px;padding:0 4px;font-size:18px}.giroh{font-size:14px;margin:0 0 8px;text-align:center}
+.selbar .del{color:color-mix(in srgb,#d3302f 72%,var(--text));border-color:currentColor}
