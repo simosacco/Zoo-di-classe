@@ -11,7 +11,7 @@ window.ZOO_CONFIG = {
   ads: { on: false, client: 'ca-pub-4185729878584687', slot: '5221462389' },
   // Pagina Buy Me a Coffee per abbonamenti e donazioni, es. 'https://buymeacoffee.com/nome'. Vuoto = “Presto disponibile”.
   bmc: 'https://buymeacoffee.com/pizzettopi',
-  // L’articolo da 80 € (5 anni) si compra nel negozio di Buy Me a Coffee: metti true quando è pubblicato, cioè dopo aver collegato il conto.
+  // Articolo da 80 € (5 anni) nel negozio di Buy Me a Coffee: è il numero in fondo al suo indirizzo. Vuoto = “Presto disponibile”.
   // Il suo titolo deve contenere “5 anni”: è così che il sito lo riconosce.
-  bmc5: false
+  bmc5: '619681'
 };
