@@ -3,7 +3,7 @@
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
 import { createClient } from "npm:@supabase/supabase-js@2.39.0";
 const OWNER = "simonsaccomani@gmail.com"; // stessa casella di simon.saccomani@gmail.com
-const AUD = ""; // numero pubblico dello script: senza, un documento Google fatto per un’altra app non passa
+const AUD = "884427343846-2eiac6f30rvphstt6mn6f9frlel1qhuo.apps.googleusercontent.com"; // numero pubblico dello script: senza, un documento Google fatto per un’altra app non passa
 const keys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const out = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
