@@ -78,6 +78,7 @@ export default async()=>{
   t('eliminare una classe la toglie anche online',!srv.cls.srv2&&g('DB.list.length')===1);
   click('cgout');press('Esci e toglile');await wait(80);
   t('uscita: salvata online e tolta dal computer',srv.cls.srv1.data.kids[0].stars===12&&g("!USER&&DB.list.length===1&&!DB.list[0].cid"));
+  t('abbonamenti: il conto dello sconto torna',g(`TIER.map(t=>t.p+':'+t.r.reduce((s,r)=>s+r[1],0)).join()==='2:0,18:18,80:80'`));
   const bad=[];for(const v of ['classe','scheda','isola','catalogo','quiz','compiti','riepilogo','kit','scambi','alunni','classi','guida','sostieni','legal']){g(`S.view='${v}';S.ged=true;S.me=S.teachers[0].id;S.sel=(S.kids[0]||{}).id;S.kl=true;catS().ed=true;render()`);t('pagina '+v,document.querySelector('#app').textContent.length>40);document.querySelectorAll('#app button,#app input,#app select,#app textarea,#app img').forEach(e=>{const l=e.tagName==='IMG'?e.hasAttribute('alt'):e.getAttribute('aria-label')||(e.labels&&e.labels.length)||/[a-zà-ú0-9]{2}|\d/i.test(e.textContent)&&e.tagName==='BUTTON';if(!l)bad.push(v+':'+(e.id||e.dataset.a||e.tagName))})}
  // novità v11
  {// risposte come le danno davvero le IA: grassetti, elenchi, commenti, numeri all’italiana, tagliate a metà
